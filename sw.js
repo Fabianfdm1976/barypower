@@ -1,6 +1,6 @@
 // BariPower Tracker — service worker
 // HTML y archivos: red primero (cada actualización en GitHub llega sola). foods.json: caché primero (datos fijos de USDA).
-const CACHE = 'baripower-v10';
+const CACHE = 'baripower-v11';
 const ASSETS = ['./', './index.html', './manifest.json', './foods.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
