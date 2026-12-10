@@ -412,7 +412,7 @@ const EXDB_BASE = [
   ['esp_jalon', 'Jalón al pecho', 'Espalda', 'C', 'Polea', 1], ['esp_jalon_neutro', 'Jalón con agarre neutro', 'Espalda', 'C', 'Polea', 1],
   ['esp_remo_barra', 'Remo con barra', 'Espalda', 'C', 'Barra', 0], ['esp_remo_manc', 'Remo con mancuerna a una mano', 'Espalda', 'C', 'Mancuernas', 1],
   ['esp_remo_polea', 'Remo sentado en polea', 'Espalda', 'C', 'Polea', 1], ['esp_remo_maq', 'Remo en máquina con apoyo de pecho', 'Espalda', 'C', 'Máquina', 1],
-  ['esp_remo_t', 'Remo en T', 'Espalda', 'C', 'Barra', 0], ['esp_pullover', 'Pullover en polea', 'Espalda', 'A', 'Polea', 1],
+  ['esp_remo_t', 'Remo en T', 'Espalda', 'C', 'Barra', 0], ['esp_remo_incl_sent', 'Remo sentado inclinado con mancuernas', 'Espalda', 'C', 'Mancuernas', 1], ['esp_pullover', 'Pullover en polea', 'Espalda', 'A', 'Polea', 1],
   ['esp_pm', 'Peso muerto convencional', 'Espalda', 'C', 'Barra', 0], ['esp_hiper', 'Hiperextensiones', 'Espalda', 'A', 'Peso corporal', 1],
   ['hom_militar', 'Press militar con barra', 'Hombro', 'C', 'Barra', 0], ['hom_manc', 'Press de hombro con mancuernas', 'Hombro', 'C', 'Mancuernas', 1],
   ['hom_maq', 'Press de hombro en máquina', 'Hombro', 'C', 'Máquina', 1], ['hom_lat_manc', 'Elevaciones laterales con mancuernas', 'Hombro', 'A', 'Mancuernas', 1],
@@ -465,12 +465,12 @@ const S_ = (exId, sets, reps, rest, tempo) => ({exId, m: 'S', sets, reps, rest, 
 const T37 = exId => ({exId, m: '37', tempo: '2-0-1'});
 const P37 = exId => ({exId, m: '37', tempo: '2-0-1', pri: true});
 const B37 = exId => ({exId, m: '37', tempo: '2-0-1', base: true});
-// v11: 6 ejercicios por sesión (~71 min de pesas; ~82 con trapecio). B = básico (se queda todo el año); el resto rota cada bloque de 8 semanas.
+// v11: 6 ejercicios por sesión (~71 min de pesas; ~82 con trapecio). Pierna-hombro lleva además 2 de antebrazo (~93 min). B = básico (se queda todo el año); el resto rota cada bloque de 8 semanas.
 // El trapecio se agrega solo, un día sí y otro no.
 const DEF_RT = [
   {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_cuerda'), T37('tri_overhead'), T37('hom_lat_polea')]},
   {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_z'), T37('bic_martillo'), T37('hom_post_maq')]},
-  {id: 'ph', name: 'Pierna y hombro', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: [B37('pie_prensa'), T37('pie_ext'), T37('fem_acostado'), T37('pan_pie'), B37('hom_maq'), T37('hom_lat_polea')]}
+  {id: 'ph', name: 'Pierna y hombro', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: [B37('pie_prensa'), T37('pie_ext'), T37('fem_acostado'), T37('pan_pie'), B37('hom_maq'), T37('hom_lat_polea'), T37('ant_polea'), T37('ant_ext')]}
 ];
 const PROTO37 = 'Sistema 3/7: con ~70% de tu 1RM haces 5 series de 3, 4, 5, 6 y 7 reps con 15 s de pausa entre ellas; descansas 150 s y repites la ronda.';
 /* ============ FICHAS DE EJERCICIO: patrón, músculos y mapa del cuerpo ============ */
@@ -514,7 +514,7 @@ const PAT = {
   legraise: {n: 'Elevación de piernas', p: ['abdomen'], s: [], c: 'Sube las piernas enrollando la pelvis, sin balanceo.'}
 };
 const EXPAT = {pec_barra: 'hpress', pec_smith: 'hpress', pec_plano_manc: 'hpress', pec_maq: 'hpress', pec_incl_barra: 'ipress', pec_incl_smith: 'ipress', pec_incl_manc: 'ipress', pec_incl_maq: 'ipress', pec_apert: 'fly', pec_cruce: 'fly', pec_deck: 'fly', pec_fondos: 'dip', pec_fondos_asist: 'dip',
-  esp_dom: 'vpull', esp_dom_asist: 'vpull', esp_jalon: 'vpull', esp_jalon_neutro: 'vpull', esp_remo_barra: 'row_wide', esp_remo_maq: 'row_wide', esp_remo_t: 'row_wide', esp_remo_manc: 'row_close', esp_remo_polea: 'row_close', esp_pullover: 'pullover', esp_pm: 'hinge', esp_hiper: 'hyper',
+  esp_dom: 'vpull', esp_dom_asist: 'vpull', esp_jalon: 'vpull', esp_jalon_neutro: 'vpull', esp_remo_barra: 'row_wide', esp_remo_maq: 'row_wide', esp_remo_t: 'row_wide', esp_remo_manc: 'row_close', esp_remo_polea: 'row_close', esp_remo_incl_sent: 'row_close', esp_pullover: 'pullover', esp_pm: 'hinge', esp_hiper: 'hyper',
   hom_militar: 'ohpress', hom_manc: 'ohpress', hom_maq: 'ohpress', hom_lat_manc: 'lateral', hom_lat_polea: 'lateral', hom_lat_maq: 'lateral', hom_post_maq: 'rear', hom_post_polea: 'rear', hom_facepull: 'facepull', hom_frontal: 'front',
   hom_encog: 'shrug', tra_barra: 'shrug', tra_maq: 'shrug', tra_polea: 'shrug',
   bic_barra: 'curl', bic_z: 'curl', bic_manc: 'curl', bic_polea: 'curl', bic_conc: 'curl', bic_incl: 'curl_long', bic_martillo: 'hammer', bic_cuerda: 'hammer',
@@ -561,6 +561,10 @@ function bodyMap(prim, sec) {
     '<div class="legend" style="justify-content:center"><span><i style="background:var(--pro)"></i>Principal</span><span><i style="background:#ffb38a"></i>Secundario</span></div>';
 }
 let infoBack = null;
+// Videos de referencia por ejercicio (se abren en YouTube).
+const EXVID = {
+  esp_remo_incl_sent: [['Técnica: remo sentado inclinado (YouTube)', 'https://www.youtube.com/watch?v=TECQ1JwjJhg'], ['Dorsal o espalda alta según el agarre (YouTube, corto)', 'https://www.youtube.com/shorts/zDN0J2Vrjoo']]
+};
 function openExInfo(id, back) {
   const e = exById(id); if (!e) return;
   infoBack = back || null;
@@ -575,6 +579,7 @@ function openExInfo(id, back) {
     (pt.c ? '<div class="alert info">' + esc(pt.c) + '</div>' : '') +
     (same.length ? '<div class="small mute" style="margin-top:10px">Mismo patrón (alternativas entre sí; dos en la misma rutina se repiten):</div><div class="small">' + same.map(x => esc(x.name)).join(', ') + '</div>' : '') +
     (inRt.length ? '<div class="small mute" style="margin-top:8px">En tus rutinas: ' + esc(inRt.join(', ')) + '</div>' : '') +
+    (EXVID[id] ? '<div class="small mute" style="margin-top:12px">Video de referencia</div>' + EXVID[id].map(v => '<a class="btn full" style="margin-top:6px" href="' + v[1] + '" target="_blank" rel="noopener">' + esc(v[0]) + '</a>').join('') : '') +
     '<div class="grid2" style="margin-top:12px"><a class="btn" href="https://www.google.com/search?tbm=isch&q=' + q + '" target="_blank" rel="noopener">Ver fotos</a><a class="btn" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Ver videos</a></div>' +
     '<div class="acts"><button class="btn pri" data-act="info-back">' + (infoBack ? 'Volver' : 'Cerrar') + '</button></div>');
 }
@@ -654,6 +659,13 @@ function normalize(raw) {
     // Sentadillas (barra, Smith, hack, búlgara) y hip thrust vuelven a mostrarse.
     s.excluded = (s.excluded || []).filter(id => !['pie_sentadilla', 'pie_smith', 'pie_hack', 'pie_bulgara', 'glu_hip'].includes(id));
     s.unhide11 = true;
+  }
+  if (!s.fa12) {
+    // v12: curl de muñeca en polea y extensión de muñeca al final de pierna-hombro, si esa rutina aún no tiene antebrazo.
+    const ph = (s.routines || []).find(r => r.id === 'ph');
+    const isFa = id => ['ant_flex', 'ant_ext', 'ant_inv', 'ant_polea'].includes(id) || (s.customEx || []).some(c => c.id === id && c.g === 'Antebrazo');
+    if (ph && !ph.ex.some(i => isFa(i.exId))) { ph.ex.push({exId: 'ant_polea', m: '37', tempo: '2-0-1'}, {exId: 'ant_ext', m: '37', tempo: '2-0-1'}); delete ph.analysis; }
+    s.fa12 = true;
   }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
@@ -2947,7 +2959,7 @@ function renderCoach() {
       '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' +
       '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 11</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 12</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
