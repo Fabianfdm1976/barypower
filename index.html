@@ -210,6 +210,8 @@ a.btn{color:var(--ink);text-decoration:none}
 .wkbar{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}.wkbar span{height:8px;border-radius:4px;background:var(--s3)}.wkbar .d{background:var(--fat)}.wkbar .c{background:var(--carb)}
 .bpr{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 2px;min-height:52px;font-size:15px}.bpr b{font-weight:600}.bck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}.bpr[aria-pressed=true] .bck{background:var(--fat);border-color:var(--fat);color:#0e151d}.bck svg{width:16px;height:16px}
 .dlist{margin-top:12px}.dli{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.dtx b{font-weight:600;font-size:15px;line-height:1.25}.dtx span{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dbt{display:flex;flex-direction:column;gap:6px;flex:none}.dbt .btn{min-height:36px;min-width:88px;padding:0 10px}.dli.sk .dtx b{text-decoration:line-through;color:var(--mute)}.dss{border:1px solid var(--kcal);border-radius:14px;padding:0 10px;margin:8px 0;background:#122033}.dss .dli:nth-child(2){border-top:0}.dssh{font:700 16px/1.2 var(--cond);color:#a9c8ff;padding:10px 0 2px}
+.seqs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px}.seqs span{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--s3);color:var(--txt)}.seqs .r{color:var(--mute);background:transparent;border:1px dashed var(--line)}.seqs .c{background:var(--carb);color:#0e151d;font-weight:700}
+.sqr{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sqr select{flex:1;min-width:0}.sqn{flex:none;width:22px;font:700 19px/1 var(--cond);color:var(--mute)}.sqr.cur .sqn{color:var(--carb)}.sqr .btn{min-height:38px}
 .blk{margin:0 12px 10px;border-radius:14px;padding:12px 14px;font-size:14px}
 .blk h3{font-size:23px}
 .blk.a{background:#2a1416;border:1px solid var(--pro)}.blk.a h3{color:#ff8a80}
@@ -465,13 +467,17 @@ const S_ = (exId, sets, reps, rest, tempo) => ({exId, m: 'S', sets, reps, rest, 
 const T37 = exId => ({exId, m: '37', tempo: '2-0-1'});
 const P37 = exId => ({exId, m: '37', tempo: '2-0-1', pri: true});
 const B37 = exId => ({exId, m: '37', tempo: '2-0-1', base: true});
-// v11: 6 ejercicios por sesión (~71 min de pesas; ~82 con trapecio). Pierna-hombro lleva además 2 de antebrazo (~93 min). B = básico (se queda todo el año); el resto rota cada bloque de 8 semanas.
+// v13: 6 o 7 ejercicios por rutina (71–82 min de pesas). El trapecio (2 ejercicios) se agrega solo, un día sí y otro no: con trapecio ~93 min. B = básico (se queda todo el año); el resto rota cada bloque de 8 semanas.
 // El trapecio se agrega solo, un día sí y otro no.
 const DEF_RT = [
+  {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_z'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
   {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_cuerda'), T37('tri_overhead'), T37('hom_lat_polea')]},
-  {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_z'), T37('bic_martillo'), T37('hom_post_maq')]},
-  {id: 'ph', name: 'Pierna y hombro', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: [B37('pie_prensa'), T37('pie_ext'), T37('fem_acostado'), T37('pan_pie'), B37('hom_maq'), T37('hom_lat_polea'), T37('ant_polea'), T37('ant_ext')]}
+  {id: 'pl', name: 'Pierna 1', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: [B37('pie_prensa'), T37('pie_ext'), T37('fem_acostado'), T37('pan_pie'), T37('ant_polea'), T37('ant_ext')]},
+  {id: 'sup', name: 'Superior completo', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_polea'), T37('tri_maq')]},
+  {id: 'pl2', name: 'Pierna 2', cardio: {min: 20, type: 'Bicicleta', mode: 'cont'}, ex: [B37('pie_hack'), T37('fem_sentado'), T37('glu_abd'), T37('pan_sentado'), T37('ant_flex'), T37('ant_ext')]}
 ];
+// v13: secuencia de 7 pasos que avanza al entrenar (no va por día de la semana). Cada grupo descansa 3 o 4 días antes de repetirse.
+const DEF_SEQ = ['eb', 'pt', 'rest', 'pl', 'sup', 'rest', 'pl2'];
 const PROTO37 = 'Sistema 3/7: con ~70% de tu 1RM haces 5 series de 3, 4, 5, 6 y 7 reps con 15 s de pausa entre ellas; descansas 150 s y repites la ronda.';
 /* ============ FICHAS DE EJERCICIO: patrón, músculos y mapa del cuerpo ============ */
 const MUS = {pecho: 'Pectoral mayor', pecho_sup: 'Pectoral superior (clavicular)', deltoide_ant: 'Deltoide anterior', deltoide_lat: 'Deltoide lateral', deltoide_post: 'Deltoide posterior', trapecio_sup: 'Trapecio superior', trapecio_medio: 'Trapecio medio y romboides', dorsal: 'Dorsal ancho y redondo mayor', erectores: 'Erectores de la columna', biceps: 'Bíceps', braquial: 'Braquial y braquiorradial', triceps: 'Tríceps', antebrazo_flex: 'Flexores del antebrazo', antebrazo_ext: 'Extensores del antebrazo', abdomen: 'Recto abdominal', gluteo: 'Glúteo mayor', gluteo_medio: 'Glúteo medio', cuadriceps: 'Cuádriceps', aductores: 'Aductores', femoral: 'Femorales (isquiotibiales)', pantorrilla: 'Pantorrilla (gastrocnemio y sóleo)'};
@@ -589,7 +595,7 @@ const infoBtn = (id, back) => '<button class="ib info" aria-label="Ficha del eje
 /* ============ estado ============ */
 function defaults() {
   return {
-    v: 11, supps: [], makeup: [], block: newBlock(), plan: {1: 'pt', 2: 'eb', 3: 'ph', 4: 'pt', 5: 'eb', 6: 'ph'},
+    v: 11, supps: [], makeup: [], block: newBlock(), plan: {}, seq: {list: DEF_SEQ.slice(), pos: 0, since: dkey()},
     settings: {
       goals: {prot:0, kcal:0, carb:0, fat:0, water:0}, goalSrc: '', goalWhy: '', goalT: 0, autoCoach: true,
       glass: 250, freq: 1, apiKey: '', model: 'claude-sonnet-5-5', spot: {cid: '', rt: '', at: '', exp: 0, pl: {}, auto: true, cardioSw: true, shuffle: true},
@@ -603,7 +609,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') return d;
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = true; return d; }
   const s = Object.assign(d, raw);
   const ds = defaults().settings, rs = raw.settings || {};
   s.settings = Object.assign(ds, rs);
@@ -667,6 +673,30 @@ function normalize(raw) {
     if (ph && !ph.ex.some(i => isFa(i.exId))) { ph.ex.push({exId: 'ant_polea', m: '37', tempo: '2-0-1'}, {exId: 'ant_ext', m: '37', tempo: '2-0-1'}); delete ph.analysis; }
     s.fa12 = true;
   }
+  if (!s.seq13) {
+    // v13: rutinas de espalda, pecho, pierna 1, superior y pierna 2 en una secuencia de 7 pasos.
+    // Pierna y hombro se retira (queda respaldada con todas las rutinas en routinesV12); tus registros no se tocan.
+    s.routinesV12 = clone(s.routines || []);
+    const R0 = s.routines || [], has = id => R0.find(r => r.id === id), mk = id => clone(DEF_RT.find(r => r.id === id)), ph = has('ph');
+    const lat = has('eb'); if (lat && !lat.ex.some(i => EXPAT[i.exId] === 'lateral')) lat.ex.push({exId: 'hom_lat_maq', m: '37', tempo: '2-0-1'});
+    if (!has('pl')) {
+      const pl = mk('pl');
+      if (ph) {
+        if (ph.cardio) pl.cardio = clone(ph.cardio);
+        const pool = ph.ex.map(i => i.exId);
+        pl.ex.forEach(i => { if (pool.includes(i.exId)) return; const p = EXPAT[i.exId], k = pool.findIndex(x => EXPAT[x] && EXPAT[x] === p && !pl.ex.some(j => j.exId === x)); if (k >= 0) i.exId = pool[k]; });
+      }
+      R0.push(pl);
+    }
+    if (!has('sup')) R0.push(mk('sup'));
+    if (!has('pl2')) { const p2 = mk('pl2'); if (ph && ph.cardio) p2.cardio = Object.assign(clone(ph.cardio), {type: 'Bicicleta'}); R0.push(p2); }
+    const order = ['eb', 'pt', 'pl', 'sup', 'pl2'];
+    s.routines = R0.filter(r => r.id !== 'ph').sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
+    s.seq = Object.assign({list: DEF_SEQ.slice()}, seqFromLast(DEF_SEQ, s.workouts));
+    if (s.block && !s.block.traps2) s.block.traps2 = s.block.traps === 'hom_encog' ? 'tra_maq' : 'hom_encog';
+    s.seq13 = true;
+  }
+  if (!s.seq || !Array.isArray(s.seq.list) || !s.seq.list.length) s.seq = Object.assign({list: DEF_SEQ.slice()}, seqFromLast(DEF_SEQ, s.workouts));
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
   s.v = 11;
@@ -1099,7 +1129,7 @@ function render() {
   $('#hdate').textContent = hd.charAt(0).toUpperCase() + hd.slice(1);
   const nx = nextRoutine();
   const evh = eventOn();
-  $('#hphase').innerHTML = evh ? '<i style="background:var(--warn)"></i>Plan B: ' + esc(evh.name) : (nx ? '<i></i>Hoy: ' + esc(nx.name) : '<i></i>Gym');
+  $('#hphase').innerHTML = evh ? '<i style="background:var(--warn)"></i>Plan B: ' + esc(evh.name) : (nx ? '<i></i>' + (S.seq && S.seq.since > dkey() ? 'Mañana: ' : 'Hoy: ') + esc(nx.name) : seqOn() ? '<i></i>' + (S.seq.since > dkey() ? 'Mañana descansas' : 'Hoy descansas') : '<i></i>Gym');
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === S.tab ? 'page' : 'false'));
   ['hoy', 'mac', 'nut', 'ex', 'coach'].forEach(t => { $('#v-' + t).hidden = t !== S.tab; });
   if (S.tab === 'hoy') renderHoy(); else if (S.tab === 'mac') renderMac(); else if (S.tab === 'nut') renderNut(); else if (S.tab === 'ex') renderEx(); else renderCoach();
@@ -1988,7 +2018,7 @@ function rtChecks(rt) {
 }
 // Sesiones por semana: promedio real de las últimas 4 semanas (sin eventos); si hay pocas, lo que pusiste en tu perfil.
 function sessionsPerWeek() {
-  if (planDays().length) return planDays().length;
+  if (seqOn()) return Math.round(seqTrainIds().length * 7 / S.seq.list.length * 10) / 10;
   const since = Date.now() - 28 * 864e5, n = S.workouts.filter(w => w.start >= since).length;
   return n >= 4 ? n / 4 : num(S.profile && S.profile.days) || 5;
 }
@@ -1997,23 +2027,20 @@ function weekPlan(routines) {
   routines = routines || S.routines;
   const spw = sessionsPerWeek(), N = Math.max(1, routines.length), v = {}, pd = planDays();
   // Con "Mi semana" se cuenta cuántas veces cae cada rutina; sin ella, rotación pareja.
-  const times = rt => pd.length ? pd.filter(d => S.plan[d] === rt.id).length : spw / N;
+  const times = rt => pd.length ? S.seq.list.filter(x => x === rt.id).length * 7 / S.seq.list.length : spw / N;
   GROUPS.forEach(g => v[g] = {freq: 0, blocks: 0, sets: 0});
   routines.forEach(rt => {
     const seen = new Set(), t = times(rt);
     rt.ex.forEach(i => { const e = exById(i.exId); if (!e) return; seen.add(e.g); if (i.m === '37') v[e.g].blocks += t; else v[e.g].sets += (+i.sets || 0) * t; });
     seen.forEach(g => v[g].freq += t);
   });
-  if (S.block && !routines.some(rt => hasTraps(rt.ex))) { const f = Math.ceil(spw / 2); v['Trapecio'].freq += f; v['Trapecio'].blocks += f; }
+  if (S.block && !routines.some(rt => hasTraps(rt.ex))) { const f = Math.ceil(spw / 2); v['Trapecio'].freq += f; v['Trapecio'].blocks += 2 * f; }
   return {spw, v};
 }
 // La rutina de hoy es la que tú pusiste para este día en "Mi semana"; si no pusiste ninguna, eliges al entrenar.
 const DOW = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const planDays = () => Object.keys(S.plan).filter(d => S.plan[d] && S.routines.some(r => r.id === S.plan[d]));
-function planCard() {
-  return '<div class="card"><h2>Mi semana</h2><div class="small mute">Pon qué entrenas cada día. La app te lo sugiere ese día, pero al entrenar puedes elegir otra.</div><div class="wkp">' +
-    [1, 2, 3, 4, 5, 6, 0].map(d => '<label class="wkd" for="pl-' + d + '"><span>' + DOW[d] + '</span><select id="pl-' + d + '" data-plan="' + d + '"><option value="">Descanso</option>' + S.routines.map(r => '<option value="' + r.id + '"' + (S.plan[d] === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select></label>').join('') + '</div></div>';
-}
+// Días de entrenamiento: los pasos de rutina de tu secuencia.
+const planDays = () => seqTrainIds();
 
 // ---- historial, 1RM y sugerencias ----
 function wStats(w) {
@@ -2072,36 +2099,39 @@ function sugFor0(it) {
 const LIFT_GOAL = 90, DAYMS = 864e5;
 const TRAPS_ROT = ['tra_maq', 'hom_encog', 'tra_polea', 'tra_barra'];
 function mondayKey(d) { const x = d ? new Date(d) : new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return dkey(x); }
-function newBlock(n, traps) { return {n: n || 1, start: mondayKey(), weeks: 8, traps: traps || 'tra_maq', deload: ''}; }
+function newBlock(n, traps) { return {n: n || 1, start: mondayKey(), weeks: 8, traps: traps || 'tra_maq', traps2: 'hom_encog', deload: ''}; }
 const parseKey = k => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 const wDay = w => w.date || dkey(new Date(w.start));
 function blockWeek() { const b = S.block; return b ? Math.round((parseKey(mondayKey()) - parseKey(b.start)) / (7 * DAYMS)) + 1 : 1; }
 const isDeload = () => !!(S.block && S.block.deload && S.block.deload === mondayKey());
-const lastDone = rtId => S.workouts.reduce((a, w) => w.rtId === rtId ? Math.max(a, w.start) : a, 0);
 const hasProg = it => it.mini ? it.mini.some(m => m.got != null) : (it.log || []).some(s => s.done);
 const nProg = it => it.mini ? it.mini.filter(m => m.got != null).length : (it.log || []).filter(s => s.done).length;
 const asPlan = it => it.mini || it.m === '37' ? {m: '37', tempo: it.tempo || '2-0-1', exId: it.exId} : {m: 'S', sets: it.log ? it.log.length : it.sets, reps: it.reps, rest: it.rest, tempo: it.tempo, exId: it.exId};
 
-// Rutina sugerida: la de tu semana; si esa rutina la hiciste hace menos de 44 h, la que llevas más tiempo sin hacer.
+// Rutina de hoy: la del paso actual de tu secuencia (no depende del día de la semana).
 function nextRoutine() {
-  const pid = S.plan[new Date().getDay()], rt = pid ? S.routines.find(r => r.id === pid) : null; if (!rt) return null;
-  const now = Date.now(), gap = 44 * 36e5, today = dkey();
-  if (S.workouts.some(w => wDay(w) === today && w.rtId !== 'mk')) return rt;
-  const last = lastDone(rt.id); if (!last || now - last >= gap) return rt;
-  const alt = [...new Set(planDays().map(d => S.plan[d]))].map(id => S.routines.find(r => r.id === id)).filter(Boolean).sort((a, b) => lastDone(a.id) - lastDone(b.id))[0];
-  return alt && now - lastDone(alt.id) >= gap ? alt : rt;
+  if (!seqOn()) return null;
+  seqSync();
+  const st = S.seq.list[S.seq.pos];
+  return st === 'rest' ? null : S.routines.find(r => r.id === st) || null;
 }
 
 // ---- trapecio: un día sí y otro no ----
 const isTraps = exId => { const e = exById(exId); return !!(e && e.g === 'Trapecio'); };
 const hasTraps = list => list.some(i => isTraps(i.exId));
 const trapsDone = day => S.workouts.some(w => wDay(w) === day && (w.ex || []).some(e => (isTraps(e.exId) || e.g === 'Trapecio') && ((e.mini && e.mini.some(m => num(m.got) > 0)) || (e.sets && e.sets.length))));
-function trapsDue(rt) {
+function trapsDue(rt) { // un día sí y otro no: toca si ayer no hubo trapecio (y hoy aún no)
   if (!rt || rt.id === 'mk' || hasTraps(rt.ex)) return false;
   const y = new Date(); y.setDate(y.getDate() - 1);
   return !trapsDone(dkey(y)) && !trapsDone(dkey());
 }
-const trapsId = () => S.block && exById(S.block.traps) && !isExcluded(S.block.traps) ? S.block.traps : (TRAPS_ROT.find(id => !isExcluded(id)) || 'tra_maq');
+const trapsOk = id => !!id && !!exById(id) && !isExcluded(id);
+function trapsIds() {
+  const b = S.block || {}, a = trapsOk(b.traps) ? b.traps : (TRAPS_ROT.find(trapsOk) || 'tra_maq');
+  const c = trapsOk(b.traps2) && b.traps2 !== a ? b.traps2 : (TRAPS_ROT.find(id => id !== a && trapsOk(id)) || '');
+  return c ? [a, c] : [a];
+}
+const TR_KEY = {traps: 'tr', traps2: 'tr2'}, TR_SLOT = {tr: 'traps', tr2: 'traps2'};
 
 // ---- superseries: pares de músculos que no compiten ----
 function zonesOf(exId) {
@@ -2226,7 +2256,7 @@ function openXSwap(id) {
 }
 function swapAsk(id, nid) {
   const it = S.cur.ex.find(x => x.id === id), ne = exById(nid); if (!it || !ne) return;
-  const rt = S.routines.find(r => r.id === S.cur.rtId), fixTo = it.auto === 'traps' ? 'tu trapecio del bloque' : rt && rt.ex.some(i => i.exId === it.exId) ? 'la rutina ' + rt.name : '';
+  const rt = S.routines.find(r => r.id === S.cur.rtId), fixTo = TR_KEY[it.auto] ? 'tu trapecio del bloque' : rt && rt.ex.some(i => i.exId === it.exId) ? 'la rutina ' + rt.name : '';
   openModal('<h2>' + esc(ne.name) + '</h2><div class="small mute">En lugar de ' + esc(it.name) + '.</div>' +
     '<div class="grid2" style="margin-top:14px"><button class="btn" data-act="x-swap-do" data-id="' + id + '" data-v="' + nid + '" data-fix="0">Solo hoy</button>' + (fixTo ? '<button class="btn pri" data-act="x-swap-do" data-id="' + id + '" data-v="' + nid + '" data-fix="1">Fijo</button>' : '') + '</div>' +
     '<div class="small mute" style="margin-top:10px">Solo hoy: la próxima vez vuelve ' + esc(it.name) + '.' + (fixTo ? ' Fijo: se queda en ' + esc(fixTo) + '.' : '') + '</div>' +
@@ -2241,7 +2271,7 @@ async function swapDo(id, nid, fix) {
   ['ord', 'ss', 'auto', 'mk', 'base'].forEach(k => { if (it[k] != null) ni[k] = it[k]; });
   prefill(ni); c.ex[i] = ni;
   if (fix) {
-    if (it.auto === 'traps') S.block.traps = nid;
+    if (TR_KEY[it.auto]) S.block[it.auto] = nid;
     else { const rt = S.routines.find(r => r.id === c.rtId); if (rt) { rt.ex.forEach(x => { if (x.exId === it.exId) x.exId = nid; }); delete rt.analysis; } }
   }
   if (c.ssOn) ssApply(c, true);
@@ -2252,10 +2282,10 @@ async function swapDo(id, nid, fix) {
 function v11Start(rt) {
   const c = S.cur;
   c.ex.forEach((it, i) => { it.ord = i; const src = rt.ex[i]; if (src && src.base) it.base = true; });
-  if (trapsDue(rt)) { const it = mkItem(P37(trapsId())); it.auto = 'traps'; it.ord = c.ex.length; c.ex.push(it); }
+  if (trapsDue(rt)) trapsIds().forEach((id, k) => { const it = mkItem(P37(id)); it.auto = k ? 'traps2' : 'traps'; it.ord = c.ex.length; c.ex.push(it); });
   if (isDeload()) c.deload = true;
   const d = dayDraft(rt); if (!d) return;
-  const key = (it, i) => it.auto === 'traps' ? 'tr' : String(i);
+  const key = (it, i) => TR_KEY[it.auto] || String(i);
   c.ex = c.ex.map((it, i) => {
     const nid = d.swaps[key(it, i)]; if (!nid || nid === it.exId || !exById(nid)) return it;
     const ni = mkItem({exId: nid, m: it.m, sets: it.sets, reps: it.reps, rest: it.rest, tempo: it.tempo, pri: it.pri});
@@ -2271,7 +2301,7 @@ function dayDraftFor(rt) { return dayDraft(rt) || (S.dayDraft = {date: dkey(), r
 function dayItems(rt) {
   const d = dayDraft(rt) || {swaps: {}, skips: []};
   const out = rt.ex.map((i, k) => Object.assign({}, i, {key: String(k), orig: i.exId, exId: d.swaps[k] && exById(d.swaps[k]) ? d.swaps[k] : i.exId}));
-  if (trapsDue(rt)) out.push(Object.assign(P37(trapsId()), {key: 'tr', auto: 'traps', orig: trapsId(), exId: d.swaps.tr && exById(d.swaps.tr) ? d.swaps.tr : trapsId()}));
+  if (trapsDue(rt)) trapsIds().forEach((id, n) => { const k = n ? 'tr2' : 'tr'; out.push(Object.assign(P37(id), {key: k, auto: TR_SLOT[k], orig: id, exId: d.swaps[k] && exById(d.swaps[k]) ? d.swaps[k] : id})); });
   out.forEach(i => { i.skip = d.skips.includes(i.key); });
   return out;
 }
@@ -2303,7 +2333,7 @@ function openDaySwap(k) {
 }
 function daySwapAsk(k, nid) {
   const rt = dayRt(), it = rt && dayItems(rt).find(i => i.key === k), ne = exById(nid); if (!it || !ne) return;
-  const cur = exById(it.exId), fixTo = k === 'tr' ? 'tu trapecio del bloque' : 'la rutina ' + rt.name;
+  const cur = exById(it.exId), fixTo = TR_SLOT[k] ? 'tu trapecio del bloque' : 'la rutina ' + rt.name;
   openModal('<h2>' + esc(ne.name) + '</h2><div class="small mute">En lugar de ' + esc(cur ? cur.name : it.exId) + '.</div>' +
     '<div class="grid2" style="margin-top:14px"><button class="btn" data-act="d-swap-do" data-k="' + k + '" data-v="' + nid + '" data-fix="0">Solo hoy</button><button class="btn pri" data-act="d-swap-do" data-k="' + k + '" data-v="' + nid + '" data-fix="1">Fijo</button></div>' +
     '<div class="small mute" style="margin-top:10px">Solo hoy: la próxima vez vuelve ' + esc((exById(it.orig) || {name: it.orig}).name) + '. Fijo: se queda en ' + esc(fixTo) + '.</div>' +
@@ -2313,7 +2343,7 @@ function daySwapDo(k, nid, fix) {
   const rt = dayRt(); if (!rt || !exById(nid)) return;
   const d = dayDraftFor(rt), it = dayItems(rt).find(i => i.key === k); if (!it) return;
   if (fix) {
-    if (k === 'tr') S.block.traps = nid; else if (rt.ex[+k]) { rt.ex[+k].exId = nid; delete rt.analysis; }
+    if (TR_SLOT[k]) S.block[TR_SLOT[k]] = nid; else if (rt.ex[+k]) { rt.ex[+k].exId = nid; delete rt.analysis; }
     delete d.swaps[k];
   } else if (nid === it.orig) delete d.swaps[k]; else d.swaps[k] = nid;
   closeModal(); save(); renderEx(); toast(exById(nid).name + (fix ? ' queda fijo.' : ' solo por hoy.'));
@@ -2389,13 +2419,13 @@ function rotPick(exId, used) {
 }
 let blkDraft = null;
 function blockProposal() {
-  const ids = [...new Set(planDays().map(d => S.plan[d]))], rts = ids.length ? ids.map(id => S.routines.find(r => r.id === id)).filter(Boolean) : S.routines, ch = [];
+  const ids = [...new Set(seqTrainIds())], rts = ids.length ? ids.map(id => S.routines.find(r => r.id === id)).filter(Boolean) : S.routines, ch = [];
   rts.forEach(rt => {
     const used = new Set(rt.ex.map(i => i.exId));
     rt.ex.forEach((i, k) => { if (isBase(rt, i, k)) return; const to = rotPick(i.exId, used); if (to) { used.add(to); ch.push({rt: rt.id, from: i.exId, to, on: true}); } });
   });
-  const tr = trapsId(), ti = TRAPS_ROT.indexOf(tr), nt = TRAPS_ROT.slice(ti + 1).concat(TRAPS_ROT.slice(0, ti + 1)).find(id => id !== tr && !isExcluded(id));
-  if (nt) ch.push({rt: 'traps', from: tr, to: nt, on: true});
+  const cur = trapsIds(), nw = TRAPS_ROT.filter(id => trapsOk(id) && !cur.includes(id));
+  cur.forEach((id, k) => { if (nw[k]) ch.push({rt: 'traps', slot: k ? 'traps2' : 'traps', from: id, to: nw[k], on: true}); });
   return ch;
 }
 function openBlockProp(keep) {
@@ -2412,15 +2442,16 @@ function openBlockProp(keep) {
 function blockApply(withCh) {
   const b = S.block, n = (blkDraft || []).filter(c => c.on).length;
   if (withCh) (blkDraft || []).filter(c => c.on).forEach(c => {
-    if (c.rt === 'traps') b.traps = c.to;
+    if (c.rt === 'traps') b[c.slot || 'traps'] = c.to;
     else { const rt = S.routines.find(r => r.id === c.rt); if (rt) { rt.ex.forEach(i => { if (i.exId === c.from) i.exId = c.to; }); delete rt.analysis; } }
   });
-  S.block = Object.assign(newBlock(b.n + 1, b.traps), {prev: (b.prev || []).concat([{n: b.n, start: b.start, end: dkey()}]).slice(-12)});
+  S.block = Object.assign(newBlock(b.n + 1, b.traps), {traps2: b.traps2 || '', prev: (b.prev || []).concat([{n: b.n, start: b.start, end: dkey()}]).slice(-12)});
   blkDraft = null; save(); closeModal(); renderEx();
   toast('Bloque ' + S.block.n + ' en marcha' + (withCh && n ? ' con ' + n + (n === 1 ? ' cambio.' : ' cambios.') : ' sin cambios.'));
 }
 
 async function v11Act(a, b, id) {
+  if (a.startsWith('seq-')) return seqAct(a, b);
   switch (a) {
     case 'x-skip': await xSkip(id); return true;
     case 'x-unskip': xUnskip(id); return true;
@@ -2512,6 +2543,83 @@ function aiPick(exId, ctx, ref, i) {
   }
   if (ctx === 'd') daySwapAsk(ref, x.id); else swapAsk(ref, x.id);
 }
+
+// ---- v13: secuencia de entrenamiento (no va por día de la semana; si faltas, todo se recorre) ----
+function addDays(k, n) { const d = new Date(+String(k).slice(0, 4), +String(k).slice(5, 7) - 1, +String(k).slice(8, 10)); d.setDate(d.getDate() + n); return dkey(d); }
+// Posición inicial: el paso que sigue al último entrenamiento registrado de la secuencia.
+function seqFromLast(list, workouts) {
+  const ws = (workouts || []).filter(w => w && w.rtId && w.rtId !== 'mk').slice().sort((a, b) => a.start - b.start);
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const id = ws[i].rtId === 'ph' ? 'pl' : ws[i].rtId, k = list.indexOf(id);
+    if (k >= 0) return {pos: (k + 1) % list.length, since: addDays(ws[i].date || dkey(new Date(ws[i].start)), 1)};
+  }
+  return {pos: 0, since: dkey()};
+}
+function seqOn() { return !!(S.seq && Array.isArray(S.seq.list) && S.seq.list.some(x => x !== 'rest' && S.routines.some(r => r.id === x))); }
+function seqTrainIds() { return seqOn() ? S.seq.list.filter(x => x !== 'rest' && S.routines.some(r => r.id === x)) : []; }
+const seqName = st => st === 'rest' ? 'Descanso' : ((S.routines.find(r => r.id === st) || {}).name || 'Rutina borrada');
+// Un descanso se consume con el día que pasa; una rutina se queda hasta que la entrenas.
+function seqSync() {
+  if (!seqOn()) return;
+  const q = S.seq, L = q.list.length, today = dkey(); let n = 0, ch = false;
+  if (!(q.pos >= 0 && q.pos < L)) { q.pos = 0; ch = true; }
+  if (!q.since) { q.since = today; ch = true; }
+  while (n++ < L * 3) {
+    const st = q.list[q.pos];
+    if (st !== 'rest' && !S.routines.some(r => r.id === st)) { q.pos = (q.pos + 1) % L; ch = true; continue; }
+    if (st === 'rest' && q.since < today) { q.pos = (q.pos + 1) % L; q.since = addDays(q.since, 1); ch = true; continue; }
+    break;
+  }
+  if (ch) save();
+}
+function seqDone(c) {
+  if (c.editId || c.rtId === 'mk' || !seqOn()) return;
+  seqSync();
+  const q = S.seq, L = q.list.length, st = q.list[q.pos], tmw = addDays(dkey(), 1);
+  if (st === c.rtId) { q.pos = (q.pos + 1) % L; q.since = tmw; return; }
+  // Si entrenas en un descanso la rutina que sigue, cuenta como ese paso.
+  if (st === 'rest') { let k = q.pos, n = 0; while (q.list[k] === 'rest' && n++ < L) k = (k + 1) % L; if (q.list[k] === c.rtId) { q.pos = (k + 1) % L; q.since = tmw; } }
+}
+function seqStrip() {
+  const q = S.seq;
+  return '<div class="seqs" aria-label="Tu secuencia">' + q.list.map((st, i) => '<span class="' + (i === q.pos ? 'c' : st === 'rest' ? 'r' : '') + '">' + (i + 1) + '. ' + esc(seqName(st)) + '</span>').join('') + '</div>';
+}
+function seqHead(nx, rt) {
+  if (!seqOn()) return '<h2>' + (rt ? esc(rt.name) : 'Elige qué entrenas hoy') + '</h2><div class="small mute" style="margin-bottom:6px">Arma tu secuencia en Rutinas.</div>';
+  seqSync();
+  const q = S.seq, L = q.list.length, st = q.list[q.pos], due = q.since <= dkey();
+  let nextTr = ''; for (let k = 1; k <= L; k++) { const s2 = q.list[(q.pos + k) % L]; if (s2 !== 'rest') { nextTr = seqName(s2); break; } }
+  const lead = !due ? 'Hoy ya cumpliste. Mañana: ' + seqName(st) + '.' :
+    st === 'rest' ? 'Hoy toca descanso. Después: ' + nextTr + '. Si de todos modos entrenas ' + nextTr + ', cuenta como ese paso.' :
+    'Si hoy no vas, mañana te sigue tocando lo mismo.';
+  const title = rt && due && st === rt.id ? 'Hoy toca: ' + esc(rt.name) : rt ? esc(rt.name) : due && st === 'rest' ? 'Hoy toca descanso' : 'Elige qué entrenas';
+  return '<div class="row between" style="flex-wrap:nowrap"><span class="tag">Paso ' + (q.pos + 1) + ' de ' + L + (due ? '' : ', mañana') + '</span></div><h2 style="margin-top:6px">' + title + '</h2><div class="small mute" style="margin-bottom:6px">' + lead + '</div>' + seqStrip();
+}
+function planCard() {
+  if (!S.seq || !Array.isArray(S.seq.list)) S.seq = Object.assign({list: DEF_SEQ.slice()}, seqFromLast(DEF_SEQ, S.workouts));
+  seqSync();
+  const q = S.seq, opts = cur => '<option value="rest"' + (cur === 'rest' ? ' selected' : '') + '>Descanso</option>' + S.routines.map(r => '<option value="' + r.id + '"' + (cur === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
+  return '<div class="card"><h2>Mi secuencia</h2><div class="small mute">No va por día de la semana: avanza cuando entrenas el paso que toca. Si un día no vas, todo se recorre. Con "Aquí voy" marcas en qué paso estás.</div>' +
+    q.list.map((st, i) => '<div class="sqr' + (i === q.pos ? ' cur' : '') + '"><span class="sqn">' + (i + 1) + '</span><select data-seq="' + i + '" aria-label="Paso ' + (i + 1) + '">' + opts(st) + '</select>' +
+      (i === q.pos ? '<span class="tag okv">Aquí vas</span>' : '<button class="btn sm ghost" data-act="seq-here" data-i="' + i + '">Aquí voy</button>') +
+      '<button class="ib" aria-label="Quitar paso ' + (i + 1) + '" data-act="seq-del" data-i="' + i + '">' + ICON.del + '</button></div>').join('') +
+    '<div class="grid2" style="margin-top:10px"><button class="btn" data-act="seq-add">Agregar paso</button><button class="btn ghost" data-act="seq-reset">Secuencia sugerida</button></div></div>';
+}
+function seqDaysSync() {
+  const n = Math.round(seqTrainIds().length * 7 / Math.max(1, S.seq.list.length));
+  if (S.profile && n >= 3 && n <= 6 && n !== S.profile.days) { S.profile.days = n; if (S.settings.goalSrc !== 'manual') applyCalc(true); toast('Tu secuencia: ' + n + ' días de gym por semana. Metas recalculadas con esa actividad.'); }
+}
+function seqText() { return seqOn() ? S.seq.list.map((st, i) => (i + 1) + ' ' + seqName(st)).join(', ') + ' (va en el paso ' + (S.seq.pos + 1) + ')' : 'sin definir'; }
+async function seqAct(a, b) {
+  const q = S.seq; if (!q) return false;
+  switch (a) {
+    case 'seq-here': q.pos = +b.dataset.i; q.since = dkey(); save(); renderEx(); toast('Hoy toca el paso ' + (q.pos + 1) + ': ' + seqName(q.list[q.pos]) + '.'); return true;
+    case 'seq-del': { const i = +b.dataset.i; if (q.list.length <= 1) return true; q.list.splice(i, 1); if (q.pos > i) q.pos--; if (q.pos >= q.list.length) q.pos = 0; seqDaysSync(); save(); renderEx(); return true; }
+    case 'seq-add': q.list.push('rest'); seqDaysSync(); save(); renderEx(); toast('Paso ' + q.list.length + ' agregado como descanso; elige la rutina en su lista.'); return true;
+    case 'seq-reset': { const ok = await ask('Secuencia sugerida', 'Espalda y bíceps, pecho y tríceps, descanso, pierna 1, superior, descanso, pierna 2. Arranca en el paso que sigue a tu último entrenamiento.', 'Usar', false); if (ok) { S.seq = Object.assign({list: DEF_SEQ.filter(x => x === 'rest' || S.routines.some(r => r.id === x))}, seqFromLast(DEF_SEQ, S.workouts)); seqDaysSync(); save(); renderEx(); } return true; }
+  }
+  return false;
+}
 // ---- sesión ----
 let selRt = null, selEx = null;
 function mkItem(it) {
@@ -2562,6 +2670,7 @@ async function finishSession() {
   const before = {}; ex.forEach(e => before[nkey(e.name)] = e.mini ? Math.max(0, ...exHistory(e.name).filter(h => h.e.mini).map(h => toU(h.e.w37, eU(h.e), e.u))) : bestE1(e.name, e.u));
   const w = {id: c.editId || uid(), date: c.date || dkey(), start: c.start, t0: c.t0 || c.start, end: Date.now(), rtId: c.rtId, name: c.name, ex, cardio};
   if (c.deload) w.deload = true;
+  seqDone(c);
   if (c.editId) { const i = S.workouts.findIndex(x => x.id === c.editId); if (i >= 0) { w.end = S.workouts[i].end; w.t0 = S.workouts[i].t0 || S.workouts[i].start; S.workouts[i] = w; } else S.workouts.push(w); } else S.workouts.push(w);
   S.cur = null; S.rest = null; S.cardioRun = null; save();
   const prs = ex.filter(e => { const b = e.mini ? num(e.w37) : Math.max(0, ...e.sets.map(s => e1rm(s.w, s.r, s.rir))); return b > 0 && before[nkey(e.name)] > 0 && b > before[nkey(e.name)] + 0.01; }).map(e => e.name);
@@ -2673,7 +2782,7 @@ function renderEx() {
     const ev = eventOn(); if (ev && !ev.train) h += '<div class="card planb"><h3>Hoy es Plan B: ' + esc(ev.name) + '</h3><div class="small mute">Sin entrenamiento programado. Si de todos modos entrenas, regístralo aquí.</div></div>';
     const dn = DOW[new Date().getDay()].toLowerCase(), restDay = planDays().length && !nx;
     h += blockCard() + makeupCard();
-    h += '<div class="card"><h2>' + (nx && rt && nx.id === rt.id ? (S.plan[new Date().getDay()] === nx.id ? 'Tu plan de hoy (' + dn + '): ' : 'Sugerencia de hoy (' + dn + '): ') + esc(rt.name) : rt ? esc(rt.name) : 'Elige qué entrenas hoy') + '</h2>' + (restDay && !rt ? '<div class="small mute" style="margin-bottom:6px">En tu semana, hoy (' + dn + ') es descanso. Si entrenas, elige la rutina.</div>' : !planDays().length ? '<div class="small mute" style="margin-bottom:6px">Tip: en Rutinas, Mi semana, puedes dejar fijo qué entrenas cada día.</div>' : '') + '<div class="chips">' + S.routines.map(x => '<button data-act="rt-sel" data-id="' + x.id + '" aria-pressed="' + (x.id === selRt) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+    h += '<div class="card">' + seqHead(nx, rt) + '<div class="chips">' + S.routines.map(x => '<button data-act="rt-sel" data-id="' + x.id + '" aria-pressed="' + (x.id === selRt) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
       (rt ? dayList(rt) : '') +
       '<div class="mot">' + esc(fraseDia('ex')) + '</div><button class="btn pri big" style="margin-top:12px" data-act="sess-start"' + (rt ? '' : ' disabled') + '>Iniciar rutina</button></div>' +
       '<div class="card"><h3>Historial reciente</h3>' + (hist.length ? hist.map(w => { const s = wStats(w); return '<div class="li"><div class="tx"><b>' + esc(w.name) + '</b><span>' + sday(new Date(w.start), {weekday: 'short', day: 'numeric', month: 'short'}) + ' — ' + s.sets + (s.sets === 1 ? ' serie, ' : ' series, ') + s.vol.toLocaleString('es-MX') + ' kg de volumen' + (s.cardio ? ', ' + s.cardio + ' min de cardio' : '') + '</span></div><button class="btn sm" data-act="wk-view" data-id="' + w.id + '">Ver</button><button class="ib" aria-label="Editar" data-act="wk-edit" data-id="' + w.id + '">' + ICON.edit + '</button><button class="ib" aria-label="Borrar" data-act="wk-del" data-id="' + w.id + '">' + ICON.del + '</button></div>'; }).join('') : '<div class="empty">Todavía no hay sesiones guardadas.</div>') + '</div>';
@@ -2684,7 +2793,7 @@ function renderEx() {
 // ---- rutinas: lista, editor con análisis automático ----
 function freqTable(routines, compact) {
   const {spw, v} = weekPlan(routines);
-  return '<div class="small mute" style="margin:6px 0 8px">Con ' + fmt(spw) + ' sesiones por semana' + (planDays().length ? ' (tu semana)' : S.workouts.filter(w => w.start >= Date.now() - 28 * 864e5).length >= 4 ? ' (tu promedio de las últimas 4 semanas), con las rutinas en rotación' : ' (lo que pusiste en tu perfil), con las rutinas en rotación') + '. Meta: cada grupo al menos 2 veces por semana; hombro y trapecio, más.</div>' +
+  return '<div class="small mute" style="margin:6px 0 8px">Con ' + fmt(spw) + ' sesiones por semana' + (planDays().length ? ' (tu secuencia)' : S.workouts.filter(w => w.start >= Date.now() - 28 * 864e5).length >= 4 ? ' (tu promedio de las últimas 4 semanas), con las rutinas en rotación' : ' (lo que pusiste en tu perfil), con las rutinas en rotación') + '. Meta: cada grupo al menos 2 veces por semana; hombro y trapecio, más.</div>' +
     GROUPS.filter(g => !compact || v[g].freq > 0 || g !== 'Abdomen').map(g => {
       const x = v[g], pri = PRIORITY_GROUPS.includes(g), target = pri ? 3 : 2, cls = x.freq >= target ? 'ok' : x.freq >= 1.5 ? 'warn' : 'bad', w = Math.min(100, x.freq / 5 * 100);
       return '<div class="vrow ' + cls + '"><span>' + g + (pri ? ' ★' : '') + '</span><div class="t"><span style="width:' + w + '%"></span></div><b>' + fmt(x.freq) + '×/sem' + (x.blocks ? ', ' + fmt(x.blocks) + ' 3/7' : '') + (x.sets ? ', ' + fmt(x.sets) + ' series' : '') + '</b></div>';
@@ -2896,7 +3005,7 @@ function buildContext() {
   const MP = menuPlan(); if (MP.ok) s += 'Menú del plan (' + fmt(MP.tot.p) + ' g proteína, ' + fmt(MP.tot.kcal) + ' kcal): ' + MP.meals.map(m => m.n + ' ' + m.name + (menuDone(m.n) ? ' [registrada hoy]' : menuSkip(m.n) ? ' [saltada hoy]' : '') + ': ' + m.items.map(i => i.label + ' ' + i.qty).join(', ')).join(' | ') + '.\n';
   s += suppCtxLine();
   const tw = totals(); s += 'Líquidos hoy: ' + fmt(tw.water) + ' ml (agua ' + fmt(tw.wk.agua) + ', té ' + fmt(tw.wk.te) + ', café ' + fmt(tw.wk.cafe) + '); cafeína ' + Math.round(tw.caf) + ' mg.\n';
-  const nx = nextRoutine(); s += 'Rutinas: ' + S.routines.map(r => r.name).join(', ') + '. Él elige qué entrena cada día. Su semana: ' + (planDays().length ? [1, 2, 3, 4, 5, 6, 0].map(d => DOW[d] + ' ' + ((S.routines.find(r => r.id === S.plan[d]) || {}).name || 'descanso')).join(', ') : 'sin definir') + '. Hoy: ' + (nx ? nx.name + ' (' + rtDesc(nx) + ')' : 'sin rutina asignada') + '.\n';
+  const nx = nextRoutine(); s += 'Rutinas: ' + S.routines.map(r => r.name).join(', ') + '. Su secuencia de entrenamiento (no va por día de la semana; si falta un día, todo se recorre): ' + seqText() + '. Hoy: ' + (nx ? nx.name + ' (' + rtDesc(nx) + ')' : 'sin rutina asignada') + '.\n';
   return s;
 }
 const COACH_SYS = 'Eres el coach integrado de BariPower Tracker. El usuario tiene 50 años, sarcopenia, lesiones de hombro y cirugía bariátrica hace 2 años (estómago pequeño, dumping con azúcares). Quiere perder grasa rápido conservando y ganando músculo, con prioridad máxima en deltoides y trapecio. Entrena musculación clásica en rotación (pecho y tríceps, espalda y bíceps, pierna y hombro) con sistema 3/7 en todos los ejercicios (~70% de 1RM; 5 series de 3, 4, 5, 6 y 7 reps con 15 s entre series; 150 s y se repite la ronda), un bloque prioritario diario de hombro, trapecio, brazo y antebrazo, y cardio al final que va creciendo; sesiones de máximo 140 min, con 4 min de descanso entre ejercicios. Bases: tensión mecánica como estímulo principal (Wackerhage 2019), cada grupo 2 o más veces por semana (Schoenfeld 2016), bajar 0.5–1% del peso por semana con proteína alta (Helms 2014). En cada mensaje recibes su contexto: metas, macros de hoy, tendencia, peso y medidas, rutinas, último entrenamiento, récords y eventos. Responde en español de México, directo, sin preámbulos, en máximo 160 palabras salvo que pida más detalle. No uses tablas; usa listas cortas con guiones.';
@@ -2959,7 +3068,7 @@ function renderCoach() {
       '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' +
       '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 12</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 13</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
@@ -3279,6 +3388,7 @@ document.addEventListener('input', e => {
     const dd = $('#rt-dur'); if (dd) dd.innerHTML = rtDurText(rtDraft); const ck = $('#rt-chk'); if (ck) ck.innerHTML = alertsHTML(rtChecks(rtDraft), false);
     if (k !== 'ctype' && k !== 'cmode') scheduleAn(); return;
   }
+  if (el.dataset && el.dataset.seq != null && el.tagName === 'SELECT' && S.seq) { S.seq.list[+el.dataset.seq] = el.value; seqDaysSync(); save(); renderEx(); return; }
   if (el.dataset && el.dataset.plan != null && el.tagName === 'SELECT') {
     S.plan[el.dataset.plan] = el.value; const n = planDays().length;
     if (S.profile && n >= 3 && n <= 6 && n !== S.profile.days) { S.profile.days = n; if (S.settings.goalSrc !== 'manual') applyCalc(true); toast('Tu semana: ' + n + ' días de gym. Metas recalculadas con esa actividad.'); }
