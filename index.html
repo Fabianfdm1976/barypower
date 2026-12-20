@@ -214,6 +214,7 @@ a.btn{color:var(--ink);text-decoration:none}
 .sqr{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sqr select{flex:1;min-width:0}.sqn{flex:none;width:22px;font:700 19px/1 var(--cond);color:var(--mute)}.sqr.cur .sqn{color:var(--carb)}.sqr .btn{min-height:38px}
 .tgd{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tgc{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-size:14px}.tgc[aria-pressed=true]{border-color:var(--fat)}.tgc[aria-pressed=true] .bck{background:var(--fat);border-color:var(--fat);color:#0e151d}.tgm{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.tgm h3{margin:0}
 .bwl{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;min-height:44px;padding:0 6px;text-align:center}.pfl{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}
+.dpk{display:flex;gap:6px;margin:0 12px 10px}.dpk button{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--s2);color:var(--mute);font:inherit;font-weight:700}.dpk button.on{background:var(--kcal);border-color:var(--kcal);color:#fff}
 .blk{margin:0 12px 10px;border-radius:14px;padding:12px 14px;font-size:14px}
 .blk h3{font-size:23px}
 .blk.a{background:#2a1416;border:1px solid var(--pro)}.blk.a h3{color:#ff8a80}
@@ -372,7 +373,8 @@ const $ = s => document.querySelector(s);
 const KEY = 'baripower_v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
-const dkey = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const DAYCUT = 4 * 3600000; // el día cierra a las 4:00 a. m.: lo de la madrugada cuenta para el día anterior
+const dkey = (d) => { d = d || new Date(Date.now() - DAYCUT); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const kdate = k => { const p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
@@ -623,7 +625,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   const ds = defaults().settings, rs = raw.settings || {};
   s.settings = Object.assign(ds, rs);
@@ -722,20 +724,41 @@ function normalize(raw) {
     if (s.profile && s.profile.bari == null) Object.assign(s.profile, {bari: true, sarco: true, hombro: true, focus: s.profile.focus || 'deltoides y trapecio', where: s.profile.where || 'gym'});
     s.u15 = true;
   }
+  if (!s.r16) {
+    // v16: desde el lunes 21 de dic de 2026 Fabián reinicia de cero con su nutriólogo: se borra lo anterior de comida, agua, suplementos,
+    // peso, medidas y entrenamientos; bloque y secuencia empiezan ese día y las metas son las fijas de su nutriólogo.
+    if (s.profile && s.profile.bari) {
+      const ST = '2026-12-21', t0 = new Date(2026, 11, 21).getTime(), today = dkey(), from = today > ST ? today : ST;
+      Object.keys(s.days || {}).forEach(k => { if (k < ST) delete s.days[k]; });
+      s.body = (s.body || []).filter(x => x && x.d >= ST);
+      s.workouts = (s.workouts || []).filter(w => (w.date || dkey(new Date(w.start || 0))) >= ST);
+      if (s.cur && num(s.cur.start) < t0) s.cur = null;
+      s.restDays = (s.restDays || []).filter(k => k >= ST);
+      s.makeup = []; s.orm = {}; s.chat = []; s.coach = {}; s.menuOv = {}; s.rest = null; s.cardioRun = null;
+      s.block = newBlock(); if (s.block.start < ST) s.block.start = ST;
+      const list = s.seq && Array.isArray(s.seq.list) && s.seq.list.length ? s.seq.list : DEF_SEQ.slice();
+      s.seq = s.workouts.length ? Object.assign({list}, seqFromLast(list, s.workouts)) : {list, pos: 0, since: from};
+      const wt = num(s.settings.goals && s.settings.goals.water) || 1600;
+      s.settings.goals = {prot: 248, kcal: 1800, carb: 100, fat: 45, water: wt};
+      s.settings.goalSrc = 'nutri'; s.settings.goalWhy = nutriWhy(s.settings.goals); s.settings.goalT = Date.now();
+    }
+    s.r16 = true;
+  }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
   s.v = 11;
   return s;
 }
-function load() { let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return normalize(raw); }
+var LASTRAW = null;
+function load() { let raw = null; try { LASTRAW = localStorage.getItem(KEY); raw = JSON.parse(LASTRAW || 'null'); } catch (e) {} return normalize(raw); }
 let saveFail = false;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFail = false; }
+  try { const str = JSON.stringify(S); localStorage.setItem(KEY, str); LASTRAW = str; saveFail = false; }
   catch (e) { if (!saveFail) toast('No se pudo guardar en este dispositivo. Exporta un respaldo JSON.', null, null, 'bad'); saveFail = true; }
 }
 let S = load();
-const day = (k = dkey()) => (S.days[k] = S.days[k] || {foods: [], water: []});
-function totals(k = dkey()) {
+const day = (k = curK()) => (S.days[k] = S.days[k] || {foods: [], water: []});
+function totals(k = curK()) {
   const d = S.days[k] || {foods: [], water: []};
   const t = {kcal:0, prot:0, carb:0, fat:0, sugar:0, fiber:0, na:0, water:0, caf:0, wk: {agua: 0, te: 0, cafe: 0}};
   d.foods.forEach(f => {
@@ -771,7 +794,8 @@ const MF = {
   verd: {n: 'Verduras cocidas (calabacita, brócoli, nopal o espinaca)', v: [22, 2, 4.3, 0.3, 1.5, 2.2, 34], cup: 160}, avena: {cur: 20038, n: 'Avena en hojuelas, cruda', vol: 2.5},
   aguacate: {cur: 9038, n: 'Aguacate'}, nuez: {cur: 12155, n: 'Nuez'}, pescado: {cur: 15262, n: 'Pescado blanco (tilapia)'}, arroz: {cur: 20045, n: 'Arroz cocido'},
   frijol: {cur: 16015, n: 'Frijoles cocidos'}, atun: {cur: 15121, n: 'Atún en agua, escurrido'}, lechuga: {cur: 11251, n: 'Lechuga'},
-  pan: {cur: 18075, n: 'Pan integral', pc: ['rebanada', 'rebanadas', 32]}, panela: {n: 'Queso panela', v: [258, 17, 2, 20, 2, 0, 0]}
+  pan: {cur: 18075, n: 'Pan integral', pc: ['rebanada', 'rebanadas', 32]}, panela: {n: 'Queso panela', v: [258, 17, 2, 20, 2, 0, 0]},
+  pollo: {cur: 5064, n: 'Pechuga de pollo asada'}, yogur: {cur: 1256, n: 'Yogur griego natural sin grasa'}, fresa: {cur: 9316, n: 'Fresas'}, pepino: {cur: 11205, n: 'Pepino con cáscara'}
 };
 // [alimento, mínimo, máximo, paso] en gramos; la proteína en polvo va en scoops. p/c/f = parte de la meta del día para cada comida.
 const MENU = [
@@ -782,6 +806,15 @@ const MENU = [
   {n: 5, name: 'Cena: sándwich después de entrenar', cap: 300, it: [['prote', 1, 1, 1], ['pan', 64, 64, 32], ['panela', 30, 90, 10], ['claras', 0, 198, 33], ['lechuga', 20, 40, 10], ['aguacate', 0, 40, 5]], p: .28, c: .25, f: .23}
 ];
 // Plato chico: gramos de comida por tiempo (cap de cada comida; la avena cruda cuenta ×2.5 por lo que crece al prepararla).
+// v16: con metas del nutriólogo, el menú es solo comida natural (la proteína en polvo es aparte). Sin tilapia.
+const MENU_NAT = [
+  {n: 1, name: 'Desayuno', it: [['claras', 120, 120, 10], ['verd', 160, 160, 10]], p: .34, c: .30, f: .25},
+  {n: 2, name: 'Colación', cap: 280, it: [['yogur', 150, 250, 10], ['fresa', 0, 80, 10], ['nuez', 0, 10, 5]], p: .15, c: .14, f: .12},
+  {n: 3, name: 'Comida', cap: 420, it: [['pollo', 150, 250, 10], ['arroz', 0, 100, 10], ['frijol', 0, 80, 10], ['verd', 60, 120, 10], ['aguacate', 0, 30, 5]], p: .34, c: .40, f: .35},
+  {n: 4, name: 'Colación antes de entrenar', cap: 220, it: [['atun', 100, 170, 10], ['pepino', 0, 60, 10]], p: .16, c: .02, f: .05},
+  {n: 5, name: 'Cena: sándwich después de entrenar', cap: 340, it: [['pan', 64, 64, 32], ['pollo', 100, 200, 10], ['panela', 0, 30, 10], ['lechuga', 20, 40, 10], ['aguacate', 0, 30, 5]], p: .35, c: .44, f: .48}
+];
+function curMenu() { return isNutri() ? MENU_NAT : MENU; }
 function mfMac(k) {
   if (k === 'prote') { const sc = S.settings.scoop; return {p: num(sc.prot), c: num(sc.carb), f: num(sc.fat), kcal: num(sc.kcal), sugar: num(sc.sugar), fiber: 0, na: 0, vol: 0}; }
   const m = MF[k], c = m.cur ? CURBY.get(m.cur) : null, v = c ? c.n : m.v;
@@ -806,7 +839,7 @@ let menuMemo = null;
 function tazas(f) { const q = Math.round(f * 4) / 4; if (!q || Math.abs(f - q) > 0.03) return ''; const w = Math.floor(q), r = q - w, fr = {0.25: '¼', 0.5: '½', 0.75: '¾'}[r] || ''; return (w ? w + (fr ? ' ' + fr : '') : fr) + (q > 1 ? ' tazas' : ' taza'); }
 const scoopsIn = m => m.it.filter(i => i[0] === 'prote').reduce((a, i) => a + i[1], 0);
 function menuPlan() {
-  const g = S.settings.goals, sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv]);
+  const MENU = curMenu(), g = S.settings.goals, sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv, S.settings.goalSrc]);
   if (menuMemo && menuMemo.key === key) return menuMemo;
   const scoops = MENU.reduce((a, m) => a + m.it.filter(i => i[0] === 'prote').reduce((b2, i) => b2 + i[1], 0), 0);
   // Un scoop dentro de una comida con alimentos (la cena) es proteína extra: no le quita su parte a las demás comidas.
@@ -849,7 +882,7 @@ function menuCard() {
   const M = menuPlan(), g = S.settings.goals;
   if (!M.ok) return '<div class="card"><h2>Tu menú</h2><div class="empty">Completa tu perfil en Coach, Ajustes, para calcular tus metas y tu menú.</div></div>';
   const diff = (a, b) => { const d = Math.round(a - b); return d === 0 ? '' : ' <span class="mute">(' + (d > 0 ? '+' : '') + d + ')</span>'; };
-  const lowK = M.tot.kcal < num(g.kcal) * 0.95, lowP = M.tot.p < num(g.prot) * 0.95;
+  const lowK = !isNutri() && M.tot.kcal < num(g.kcal) * 0.95, lowP = M.tot.p < num(g.prot) * 0.95, overK = isNutri() && M.tot.kcal > num(g.kcal);
   return '<div class="card"><h2>Tu menú</h2><div class="mot" style="margin:0 0 8px">' + esc(fraseDia('diet')) + '</div><div class="small mute">Calculado para tus metas. Para registrar una comida escribe su número en ¿Qué comiste?, o toca Registrar. Toca un alimento para cambiar su cantidad.</div>' +
     M.meals.map(m => '<div class="mnu' + (menuDone(m.n) ? ' done' : menuSkip(m.n) ? ' skip' : '') + '"><div class="mnuh"><span class="mnum">' + m.n + '</span><div class="mnut"><b>' + esc(m.name) + '</b><span>' + fmt(m.mac.prot) + ' g proteína, ' + Math.round(m.mac.kcal) + ' kcal, carbs ' + fmt(m.mac.carb) + ' g, grasa ' + fmt(m.mac.fat) + ' g</span></div></div>' +
       '<ul class="mnui">' + m.items.map(i => '<li><button data-act="menu-edit" data-key="' + m.n + ':' + i.k + '"><span>' + esc(i.label) + '</span><b>' + esc(i.qty) + (i.ov ? ' *' : '') + '</b></button></li>').join('') + '</ul>' +
@@ -859,7 +892,9 @@ function menuCard() {
       '<tr><td>Calorías</td><td class="r"><b>' + Math.round(M.tot.kcal) + '</b>' + diff(M.tot.kcal, g.kcal) + '</td><td class="r">' + fmt(g.kcal) + '</td></tr>' +
       '<tr><td>Carbohidratos</td><td class="r"><b>' + fmt(M.tot.c) + ' g</b>' + diff(M.tot.c, g.carb) + '</td><td class="r">' + fmt(g.carb) + ' g</td></tr>' +
       '<tr><td>Grasas</td><td class="r"><b>' + fmt(M.tot.f) + ' g</b>' + diff(M.tot.f, g.fat) + '</td><td class="r">' + fmt(g.fat) + ' g</td></tr></tbody></table>' +
-    (lowP ? '<div class="alert warn">Con porciones chicas el menú queda ' + Math.round(num(g.prot) - M.tot.p) + ' g abajo de tu meta de proteína.' + (S.profile && !S.profile.bf ? ' Si conoces tu % de grasa, ponlo en tu perfil: la meta se calcula sobre tu masa magra.' : '') + '</div>' : '') +
+    (overK ? '<div class="alert bad">El menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal: ajusta cantidades.</div>' : '') +
+    (lowP && isNutri() ? '<div class="alert info">Con comida natural en plato chico el menú llega a ' + fmt(M.tot.p) + ' g de proteína y ' + Math.round(M.tot.kcal) + ' kcal. Los ' + Math.round(num(g.prot) - M.tot.p) + ' g que faltan se completan con proteína en polvo, sin pasar de ' + fmt(g.kcal) + ' kcal.</div>' : '') +
+    (lowP && !isNutri() ? '<div class="alert warn">Con porciones chicas el menú queda ' + Math.round(num(g.prot) - M.tot.p) + ' g abajo de tu meta de proteína.' + (S.profile && !S.profile.bf ? ' Si conoces tu % de grasa, ponlo en tu perfil: la meta se calcula sobre tu masa magra.' : '') + '</div>' : '') +
     (lowK ? '<div class="alert info">Con porciones chicas el menú queda ' + Math.round(num(g.kcal) - M.tot.kcal) + ' kcal abajo de tu meta' + (lowP ? '' : '; la proteína sí se cubre') + '. Tu meta ya es el déficit más rápido dentro de lo recomendado; si comes solo el menú bajarías más rápido que eso.</div>' : '') +
     (Object.keys(S.menuOv).length ? '<button class="btn ghost sm full" style="margin-top:8px" data-act="menu-reset">Volver a las cantidades calculadas (* = ajustado por ti)</button>' : '') +
     '<div class="small mute" style="margin-top:8px">Nutrientes: USDA SR28. Queso panela: etiqueta típica en México (fuente secundaria); si la tuya es light, ajusta los gramos. Verduras: promedio de calabacita, brócoli, nopal y espinaca cocidos.</div></div>';
@@ -1151,7 +1186,7 @@ function dropCharts() { while (ROS.length) ROS.pop().disconnect(); }
 /* ============ render general ============ */
 function render() {
   dropCharts();
-  const hd = new Date().toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
+  const hd = (curK() !== dkey() ? 'anotando en ayer: ' : '') + kdate(curK()).toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
   $('#hdate').textContent = hd.charAt(0).toUpperCase() + hd.slice(1);
   const nx = nextRoutine();
   const evh = eventOn();
@@ -1196,6 +1231,7 @@ function calcTargets() {
 }
 function applyCalc(silent) {
   const c = calcTargets(); if (!c) return false;
+  if (S.settings.goalSrc === 'nutri') { S.settings.goals.water = c.water; save(); if (!silent) toast('Tus metas son las de tu nutriólogo: se quedan igual.'); return true; }
   const g = S.settings.goals; g.prot = c.prot; g.kcal = c.kcal; g.carb = c.carb; g.fat = c.fat; g.water = c.water;
   S.settings.goalSrc = 'calc'; S.settings.goalWhy = c.why; S.settings.goalT = Date.now(); save();
   if (!silent) toast('Metas calculadas: ' + c.prot + ' g de proteína, ' + c.kcal + ' kcal.');
@@ -1234,7 +1270,7 @@ function reviewContext(reason) {
   const evs = (S.events || []).filter(e => e.end >= dkey()); if (evs.length) s += 'EVENTOS: ' + evs.map(e => e.name + ' del ' + e.start + ' al ' + e.end + (e.train ? '' : ' sin entrenar') + (eventOn() === e ? ' (EN CURSO)' : '')).join('; ') + '.\n';
   if (c) s += 'RITMO OBJETIVO DE PESO: ' + c.rate[0] + ' a ' + c.rate[1] + '% por semana.\n';
   if (c) s += 'CÁLCULO DE LA APP: IMC ' + fmt(c.imc) + ', peso de referencia ' + fmt(c.ref) + ' kg, ' + c.bmr + ' kcal basales, gasto estimado ' + c.tdee + ' kcal, proteína calculada ' + c.prot + ' g, ' + c.kcal + ' kcal. ' + c.why + '\n';
-  s += 'METAS ACTUALES (' + ({calc: 'calculadas por la app', claude: 'ajustadas por ti', manual: 'fijadas a mano'}[S.settings.goalSrc] || 'iniciales') + '): proteína ' + g.prot + ' g, ' + g.kcal + ' kcal, carbs ' + g.carb + ' g, grasa ' + g.fat + ' g, agua ' + g.water + ' ml.\n';
+  s += 'METAS ACTUALES (' + ({calc: 'calculadas por la app', claude: 'ajustadas por ti', manual: 'fijadas a mano', nutri: 'fijadas por su nutriólogo, obligatorias: no propongas cambiarlas'}[S.settings.goalSrc] || 'iniciales') + '): proteína ' + g.prot + ' g, ' + g.kcal + ' kcal, carbs ' + g.carb + ' g, grasa ' + g.fat + ' g, agua ' + g.water + ' ml.\n';
   s += 'TENDENCIA DE PESO (sin días de eventos): ' + (wt ? 'promedio 7 días ' + fmt(wt.now) + ' kg vs ' + fmt(wt.prev) + ' kg la semana previa (' + (wt.pct > 0 ? '+' : '') + wt.pct.toFixed(2) + '% semanal)' : 'datos insuficientes') + '. Registros: ' + S.body.slice(-12).map(b => b.d + ' ' + b.kg + ' kg' + (b.waist ? ' cintura ' + b.waist : '') + (b.arm ? ' brazo ' + b.arm : '')).join(', ') + '.\n';
   s += 'CONSUMO ÚLTIMOS 14 DÍAS (fecha: proteína g, kcal, agua ml): ' + lastDays(14).map(k => { const t = totals(k); return k.slice(5) + ': ' + fmt(t.prot) + ', ' + Math.round(t.kcal) + ', ' + Math.round(t.water); }).join('; ') + '.\n';
   s += 'ENTRENAMIENTO ÚLTIMOS 14 DÍAS: ' + (S.workouts.filter(w => Date.now() - w.start < 14 * 864e5).map(w => { const st = wStats(w); return new Date(w.start).toLocaleDateString('es-MX') + ' ' + w.name + ' (' + st.sets + ' series, ' + st.vol + ' kg' + (st.cardio ? ', cardio ' + st.cardio + ' min' : '') + ')'; }).join('; ') || 'sin sesiones') + '.\n';
@@ -1257,7 +1293,7 @@ async function runReview(reason, manual) {
     const arr = x => Array.isArray(x) ? x.map(String).filter(Boolean).slice(0, 8) : [];
     const plan = {t: Date.now(), reason, resumen: String(j.resumen || ''), hoy: arr(j.hoy), alertas: arr(j.alertas), ejercicios: Array.isArray(j.ejercicios) ? j.ejercicios.filter(e => e && e.nombre && e.nota).map(e => ({nombre: String(e.nombre), nota: String(e.nota)})).slice(0, 12) : []};
     let applied = null;
-    if (j.metas && S.settings.autoCoach) {
+    if (j.metas && S.settings.autoCoach && S.settings.goalSrc !== 'nutri') {
       const r = validMetas(j.metas), g = S.settings.goals;
       if (r.ok) {
         const from = {prot: g.prot, kcal: g.kcal, carb: g.carb, fat: g.fat, water: g.water};
@@ -1370,9 +1406,9 @@ function barbell(pct) {
   }
   return s + '</svg>';
 }
-function mbar(lbl, val, goal, color, unit) {
+function mbar(lbl, val, goal, color, unit, cap) {
   const pct = goal > 0 ? Math.min(100, val / goal * 100) : 0;
-  return '<div class="mbar' + (val > goal * 1.05 ? ' over' : '') + '"><div class="l"><span>' + lbl + '</span><span><b>' + fmt(val) + '</b> de ' + fmt(goal) + ' ' + unit + '</span></div><div class="t"><span style="width:' + pct + '%;background:' + color + '"></span></div></div>';
+  return '<div class="mbar' + (val > goal * (cap ? 1 : 1.05) ? ' over' : '') + '"><div class="l"><span>' + lbl + '</span><span><b>' + fmt(val) + '</b> de ' + fmt(goal) + ' ' + unit + '</span></div><div class="t"><span style="width:' + pct + '%;background:' + color + '"></span></div></div>';
 }
 function renderHoy() {
   const g = S.settings.goals, t = totals(), d = day();
@@ -1383,13 +1419,13 @@ function renderHoy() {
   const cT = calcTargets(), noGoal = !g.prot;
   $('#v-hoy').innerHTML =
   (!S.profile ? '<div class="card"><h2>Tu perfil</h2><p class="small mute" style="margin-top:-4px">Tus metas de proteína, calorías y agua se calculan con tu peso, talla, edad y objetivo.</p>' + profileForm(true) + '</div>' : '') +
-  gdlAskCard() + planBCard() + coachCard() +
+  dayPick() + gdlAskCard() + planBCard() + coachCard() + kcalOver() +
   '<div class="card hero">' +
-    '<div class="top2"><div><div class="lbl">Proteína de hoy</div><div class="big">' + fmt(t.prot) + '<small>' + (noGoal ? 'g' : 'de ' + fmt(g.prot) + ' g') + '</small></div></div><div class="pct' + (pp >= 100 ? ' done' : '') + '">' + (noGoal ? '' : Math.round(pp) + '%') + '</div></div>' +
+    '<div class="top2"><div><div class="lbl">Proteína de ' + dayWord() + '</div><div class="big">' + fmt(t.prot) + '<small>' + (noGoal ? 'g' : 'de ' + fmt(g.prot) + ' g') + '</small></div></div><div class="pct' + (pp >= 100 ? ' done' : '') + '">' + (noGoal ? '' : Math.round(pp) + '%') + '</div></div>' +
     barbell(pp) +
     (noGoal ? '<div class="small mute">Meta pendiente: completa tu perfil.</div>' : '<div class="small" style="' + (left > 0 ? 'color:var(--mute)' : 'color:var(--ok);font-weight:700') + '">' + (left > 0 ? 'Cada disco es 10% de tu meta. Faltan ' + fmt(left) + ' g' + (cT ? ', unas ' + Math.max(1, Math.ceil(left / cT.perMeal)) + ' tomas de ~' + cT.perMeal + ' g (0.4 g/kg por toma).' : '.') : 'Barra cargada: meta de proteína cumplida.') + '</div>' +
-      '<div class="small mute" style="margin-top:4px">' + ({calc: 'Meta calculada: ', claude: 'Meta ajustada por Claude: ', manual: 'Meta fijada a mano.'}[S.settings.goalSrc] || '') + (S.settings.goalSrc === 'manual' ? '' : esc(S.settings.goalWhy || '')) + '</div>') +
-    mbar('Calorías', t.kcal, g.kcal, 'var(--kcal)', 'kcal') + mbar('Carbohidratos', t.carb, g.carb, 'var(--carb)', 'g') + mbar('Grasas', t.fat, g.fat, 'var(--fat)', 'g') +
+      '<div class="small mute" style="margin-top:4px">' + ({calc: 'Meta calculada: ', claude: 'Meta ajustada por Claude: ', manual: 'Meta fijada a mano.', nutri: ''}[S.settings.goalSrc] || '') + (S.settings.goalSrc === 'manual' ? '' : esc(S.settings.goalWhy || '')) + '</div>') +
+    mbar(isNutri() ? 'Calorías (máximo)' : 'Calorías', t.kcal, g.kcal, 'var(--kcal)', 'kcal', isNutri()) + mbar('Carbohidratos', t.carb, g.carb, 'var(--carb)', 'g') + mbar('Grasas', t.fat, g.fat, 'var(--fat)', 'g') +
     '<button class="btn full" style="margin-top:12px" data-act="tab" data-tab="mac">Ver hoja de macros</button>' +
   '</div>' +
   (t.sugar > S.settings.thr.sugarMax ? '<div class="card"><div class="alert warn" style="margin:0">Azúcar acumulada hoy: ' + fmt(t.sugar) + ' g.</div></div>' : '') +
@@ -1467,7 +1503,7 @@ async function closeDay() {
   closeBusy = false; renderMac();
 }
 function renderMac() {
-  const g = S.settings.goals, t = totals(), pace = dayPace(), now = new Date();
+  const g = S.settings.goals, t = totals(), pace = curK() === dkey() ? dayPace() : 1, now = new Date();
   const foods = day().foods.slice().sort((a, b) => a.t - b.t);
   const noGoal = !g.prot;
   // energía por macro: consumida vs planeada
@@ -1924,6 +1960,7 @@ function spSettings() {
 function renderNut() {
   const mode = aiMode(), T = S.nutTab;
   let h = subnav('nutTab', [['menu', 'Menú'], ['desc', '¿Qué comí?'], ['scan', 'Etiqueta'], ['find', 'Buscar'], ['man', 'Manual'], ['supp', 'Suplementos'], ['rec', 'Recetas']], 4);
+  h += dayPick();
   if (T === 'menu' || T === 'desc') h += tripGuideCard();
   if (T === 'rec') h += recipesHTML();
   if (T === 'menu') h += menuCard();
@@ -2132,7 +2169,7 @@ function sugFor0(it) {
 /* ============ v11: bloques de 8 semanas, trapecio día sí y día no, saltar, cambiar, reposición y superseries ============ */
 const LIFT_GOAL = 90, DAYMS = 864e5;
 const TRAPS_ROT = ['tra_maq', 'hom_encog', 'tra_polea', 'tra_barra'];
-function mondayKey(d) { const x = d ? new Date(d) : new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return dkey(x); }
+function mondayKey(d) { const x = d ? new Date(d) : new Date(Date.now() - DAYCUT); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return dkey(x); }
 function newBlock(n, traps) { return {n: n || 1, start: mondayKey(), weeks: 8, traps: traps || 'tra_maq', traps2: 'hom_encog', deload: ''}; }
 const parseKey = k => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 const wDay = w => w.date || dkey(new Date(w.start));
@@ -2490,6 +2527,7 @@ function blockApply(withCh) {
 async function v11Act(a, b, id) {
   if (a.startsWith('seq-')) return seqAct(a, b);
   if (await homeAct(a)) return true;
+  if (await v16Act(a)) return true;
   if (tripAct(a, b)) return true;
   switch (a) {
     case 'x-skip': await xSkip(id); return true;
@@ -2735,18 +2773,33 @@ function restBtn() {
   return '<button class="btn sm ' + (on ? 'pri' : 'ghost') + '" data-act="seq-rest" aria-pressed="' + on + '" style="margin:2px 0 8px">' + (on ? 'Hoy descansé: anotado' : 'Hoy descansé') + '</button>';
 }
 // ---- recetas (proteína por porción; fuentes y cálculo en el chat) ----
+// Recetas con comida natural, altas en proteína y bajas en grasa. Nutrientes por 100 g: catálogo de la app (USDA SR28) o, para
+// condimentos, USDA SR28: cebolla 11282, cilantro 11165, chile serrano 11977, mostaza 02046, jugo de limón 09160, ajo 11215,
+// aceite de oliva 04053, champiñón 11260.
+const RX = {cebolla: [40, 1.1, 9.34, 0.1], cilantro: [23, 2.13, 3.67, 0.52], serrano: [32, 1.74, 6.7, 0.44], mostaza: [60, 3.74, 5.83, 3.34], limon: [25, 0.42, 8.42, 0.07], ajo: [149, 6.36, 33.06, 0.5], aceite: [884, 0, 0, 100], champi: [22, 3.09, 3.26, 0.34]};
 const RECIPES = [
-  {id: 'atun', n: 'Sándwich de atún, claras y panela', p: '43–51 g de proteína', ing: [['pan integral', 60], ['atún en agua, escurrido', 100], ['claras', 100], ['queso panela', 40], ['jitomate', 40], ['lechuga', 15], ['cebolla morada', 10], ['mostaza', 10], ['aguacate', 20]], steps: ['Cuaja las claras en sartén antiadherente, 2 a 3 minutos, como tortilla delgada.', 'Mezcla el atún con la mostaza, limón, la cebolla picada y chile al gusto.', 'Tuesta el pan.', 'Arma: aguacate untado, atún, claras, panela en rebanada, jitomate y lechuga.']},
-  {id: 'pollo', n: 'Sándwich de pollo con panela y pico de gallo', p: '49–50 g de proteína', ing: [['pan integral', 60], ['pechuga de pollo cocida (peso cocido)', 120], ['queso panela', 30], ['jitomate', 40], ['cebolla', 15], ['cilantro', 5], ['chile serrano', 5], ['lechuga', 15], ['mostaza', 10]], steps: ['Pica jitomate, cebolla, cilantro y chile con limón y sal: pico de gallo.', 'Rebana la pechuga delgada y dórala 1 minuto por lado.', 'Tuesta el pan con la panela encima.', 'Arma con mostaza, pollo, pico de gallo y lechuga.']},
-  {id: 'bistec', n: 'Sándwich de bistec con cebolla asada y panela', p: '47–50 g de proteína', ing: [['pan integral', 60], ['bistec de res magro, sirloin o aguayón (peso cocido)', 120], ['queso panela', 30], ['cebolla', 40], ['pimiento morrón', 30], ['lechuga', 15], ['mostaza', 10]], steps: ['Quita la grasa visible; sazona con limón, ajo, sal y pimienta.', 'Asa 2 a 3 minutos por lado en sartén caliente y corta en tiras.', 'En el mismo sartén dora la cebolla y el pimiento en tiras, unos 4 minutos.', 'Tuesta el pan con la panela; arma con mostaza, bistec, cebolla con pimiento y lechuga.']},
-  {id: 'pasta', n: 'Pasta con pollo, jitomate y espinaca', p: '51 g de proteína, 60 g de carbos de la pasta', ing: [['pasta seca', 80], ['pechuga de pollo cocida (peso cocido)', 120], ['jitomate', 150], ['espinaca', 40], ['cebolla', 30], ['ajo', 5], ['aceite de oliva', 5], ['queso panela', 20]], steps: ['Cuece la pasta en agua con sal, 8 a 10 minutos, y escúrrela.', 'Sofríe cebolla y ajo en el aceite, 2 minutos.', 'Agrega el jitomate picado y cocina 5 minutos hasta que haga salsa.', 'Añade el pollo en tiras y la espinaca, 2 minutos; revuelve con la pasta y termina con la panela.']}
+  {id: 'pollo', n: 'Sándwich de pollo con pico de gallo', cuando: 'Cena', ing: [['pan integral', 64, 18075], ['pechuga de pollo asada (peso cocido)', 170, 5064], ['jitomate', 40, 11529], ['cebolla', 15, 'cebolla'], ['cilantro', 5, 'cilantro'], ['chile serrano', 5, 'serrano'], ['lechuga', 20, 11251], ['mostaza', 10, 'mostaza']],
+    steps: ['Pica jitomate, cebolla, cilantro y chile para el pico de gallo.', 'Rebana o deshebra la pechuga ya asada.', 'Tuesta el pan, unta la mostaza y arma con lechuga, pollo y pico de gallo.']},
+  {id: 'atun', n: 'Ensalada de atún con claras y frijol', cuando: 'Comida o colación', ing: [['atún en agua, escurrido', 160, 15121], ['claras cocidas', 120, 1124], ['frijoles negros cocidos', 50, 16015], ['jitomate', 40, 11529], ['pepino', 40, 11205], ['cebolla', 10, 'cebolla'], ['cilantro', 5, 'cilantro'], ['jugo de limón', 10, 'limon'], ['aguacate', 20, 9038]],
+    steps: ['Cuece las claras en sartén antiadherente sin aceite y córtalas en cuadros.', 'Pica jitomate, pepino, cebolla y cilantro.', 'Mezcla con el atún y los frijoles escurridos, exprime el limón y pon el aguacate encima.']},
+  {id: 'bistec', n: 'Bistec encebollado con nopales y frijoles', cuando: 'Comida', ing: [['bistec de res sirloin (peso cocido)', 170, 23610], ['cebolla', 50, 'cebolla'], ['nopal cocido', 100, 11964], ['frijoles negros cocidos', 60, 16015], ['tortilla de maíz', 24, 18363]],
+    steps: ['Asa el bistec en sartén caliente sin aceite, 2 a 3 minutos por lado.', 'En la misma sartén dora la cebolla en rodajas y luego los nopales.', 'Sirve con los frijoles y una tortilla.']},
+  {id: 'arroz', n: 'Pollo al ajo con arroz y verduras', cuando: 'Comida', ing: [['pechuga de pollo asada (peso cocido)', 200, 5064], ['arroz blanco cocido', 80, 20045], ['brócoli cocido', 80, 11091], ['calabacita cocida', 60, 11478], ['ajo', 5, 'ajo'], ['aceite de oliva', 3, 'aceite']],
+    steps: ['Corta la pechuga en tiras y saltéala con el ajo y el aceite.', 'Cuece al vapor el brócoli y la calabacita.', 'Sirve con el arroz.']},
+  {id: 'omelette', n: 'Omelette de claras con espinaca y champiñones', cuando: 'Desayuno', ing: [['claras', 150, 1124], ['espinaca cocida', 40, 11458], ['champiñones', 40, 'champi'], ['jitomate', 30, 11529]],
+    steps: ['Saltea champiñones y espinaca en sartén antiadherente sin aceite.', 'Agrega las claras batidas y cocina a fuego bajo.', 'Dobla y sirve con el jitomate picado.']}
 ];
+function recMac(r) {
+  const t = {prot: 0, kcal: 0, carb: 0, fat: 0};
+  r.ing.forEach(([, g, src]) => { const v = typeof src === 'number' ? (CURBY.get(src) || {n: [0, 0, 0, 0]}).n : RX[src]; t.kcal += v[0] * g / 100; t.prot += v[1] * g / 100; t.carb += v[2] * g / 100; t.fat += v[3] * g / 100; });
+  return t;
+}
 function recipesHTML() {
-  return '<div class="card"><h2>Recetas</h2><div class="small mute">Altas en proteína, en gramos. Para más carbo en los sándwiches: pan de masa madre en lugar de integral (60 g dan unos 31 g de carbos contra 26 g).</div></div>' +
-    RECIPES.map(r => '<div class="card"><h3>' + esc(r.n) + '</h3><div class="small" style="color:var(--prot)">' + esc(r.p) + '</div>' +
+  return '<div class="card"><h2>Recetas</h2><div class="small mute">Comida natural, alta en proteína y baja en grasa. Cantidades en gramos; nutrientes calculados con la base USDA.</div></div>' +
+    RECIPES.map(r => { const m = recMac(r); return '<div class="card"><h3>' + esc(r.n) + '</h3><div class="small mute">' + esc(r.cuando) + '</div><div class="small" style="color:var(--prot);margin-top:2px">' + Math.round(m.prot) + ' g de proteína, ' + Math.round(m.kcal) + ' kcal, carbohidratos ' + Math.round(m.carb) + ' g, grasa ' + Math.round(m.fat) + ' g</div>' +
       '<ul class="plan">' + r.ing.map(i => '<li>' + esc(i[0]) + ': ' + i[1] + ' g</li>').join('') + '</ul>' +
       '<details class="set-d"><summary><b>Preparación</b></summary><ol class="plan">' + r.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></details>' +
-      '<button class="btn full" style="margin-top:10px" data-act="rec-log" data-id="' + r.id + '">Registrar en ¿Qué comí?</button></div>').join('');
+      '<button class="btn full" style="margin-top:10px" data-act="rec-log" data-id="' + r.id + '">Registrar en ¿Qué comí?</button></div>'; }).join('');
 }
 function tripAct(a, b) {
   switch (a) {
@@ -2768,7 +2821,7 @@ function userFlagsTxt() {
 function userDesc() {
   const p = S.profile || {}, g = {grasa: 'perder grasa conservando y ganando músculo', masa: 'ganar masa muscular', mantener: 'mantener'}[p.goal] || 'mejorar su composición corporal';
   return 'Usuario: ' + (p.sex === 'M' ? 'mujer' : 'hombre') + (p.age ? ' de ' + p.age + ' años' : '') + (bodyKg() ? ', ' + fmt(bodyKg()) + ' kg' : '') + (p.height ? ', ' + p.height + ' cm' : '') +
-    '. Objetivo: ' + g + (p.focus ? ', con prioridad en ' + p.focus : '') + '. ' + userFlagsTxt() +
+    '. Objetivo: ' + g + (p.focus ? ', con prioridad en ' + p.focus : '') + '. ' + userFlagsTxt() + (isNutri() ? ' Metas fijas de su nutriólogo, obligatorias (no propongas otras): máximo ' + fmt(S.settings.goals.kcal) + ' kcal al día, proteína ' + fmt(S.settings.goals.prot) + ' g, carbohidratos ' + fmt(S.settings.goals.carb) + ' g y grasa ' + fmt(S.settings.goals.fat) + ' g.' : '') +
     (num(p.age) && num(p.age) < 18 ? ' Es menor de edad: no propongas déficit calórico ni dietas restrictivas; prioriza rendimiento, proteína suficiente y hábitos.' : '');
 }
 function trainDesc() {
@@ -2831,6 +2884,37 @@ async function homeAct(a) {
   }
   return false;
 }
+
+// ---- v16: anotar en ayer, metas fijas del nutriólogo y copias de la app que no se pisan ----
+var VIEWK = null, VIEWT = 0;
+// Día donde se anota la comida, el agua y los suplementos: hoy, o ayer si lo eligió (regresa solo a hoy en 30 minutos).
+function curK() { if (VIEWK && (Date.now() - VIEWT > 30 * 60000 || VIEWK >= dkey())) VIEWK = null; return VIEWK || dkey(); }
+function isNutri() { return !!(S.settings && S.settings.goalSrc === 'nutri'); }
+function dayWord() { return curK() === dkey() ? 'hoy' : 'ayer'; }
+function dayPick() {
+  const y = addDays(dkey(), -1), on = curK() !== dkey();
+  return '<div class="dpk" role="group" aria-label="Día en que anotas"><button type="button" class="' + (on ? '' : 'on') + '" data-act="vk-hoy" aria-pressed="' + !on + '">Hoy</button><button type="button" class="' + (on ? 'on' : '') + '" data-act="vk-ayer" aria-pressed="' + on + '">Ayer, ' + esc(sday(kdate(y), {weekday: 'short', day: 'numeric'})) + '</button></div>' +
+    (on ? '<div class="alert warn" style="margin:0 12px 10px">Estás anotando en <b>ayer</b>. Al terminar toca Hoy; regresa solo en 30 minutos.</div>' : '');
+}
+function nutriWhy(g) { return 'Indicadas por tu nutriólogo: máximo ' + fmt(g.kcal) + ' kcal al día y ' + fmt(g.prot) + ' g de proteína. Grasa ' + fmt(g.fat) + ' g y carbohidratos ' + fmt(g.carb) + ' g con el resto de las calorías.'; }
+function kcalOver() {
+  if (!isNutri()) return '';
+  const t = totals(), g = S.settings.goals, d = Math.round(num(t.kcal) - num(g.kcal));
+  return d > 0 ? '<div class="card"><div class="alert bad" style="margin:0">Pasaste tu máximo de ' + fmt(g.kcal) + ' kcal ' + (dayWord() === 'hoy' ? 'de hoy' : 'de ayer') + ' por ' + d + ' kcal.</div></div>' : '';
+}
+async function v16Act(a) {
+  if (a === 'vk-hoy') { VIEWK = null; render(); return true; }
+  if (a === 'vk-ayer') { VIEWK = addDays(dkey(), -1); VIEWT = Date.now(); render(); window.scrollTo(0, 0); return true; }
+  return false;
+}
+// Si la app quedó abierta en otra ventana o pestaña, al volver a ella se carga lo último guardado: una copia vieja ya no borra lo que anotaste en la otra.
+function syncFromStore() {
+  try { const raw = localStorage.getItem(KEY); if (raw && raw !== LASTRAW) { S = load(); LASTRAW = raw; render(); } } catch (e) {}
+}
+window.addEventListener('storage', e => { if (e.key === KEY) syncFromStore(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromStore(); });
+window.addEventListener('focus', syncFromStore);
+window.addEventListener('pageshow', syncFromStore);
 // ---- sesión ----
 let selRt = null, selEx = null;
 function mkItem(it) {
@@ -3201,7 +3285,7 @@ function progCard() {
 /* ============ COACH, PROGRESO Y AJUSTES ============ */
 function lastDays(n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); out.push(dkey(d)); } return out; }
 function buildContext() {
-  const g = S.settings.goals, t = totals(), d = day(), lw = S.workouts.length ? S.workouts[S.workouts.length - 1] : null;
+  const g = S.settings.goals, t = totals(dkey()), d = day(dkey()), lw = S.workouts.length ? S.workouts[S.workouts.length - 1] : null;
   const wk = lastDays(7).map(k => totals(k)), avgP = wk.reduce((a, x) => a + x.prot, 0) / 7, metP = wk.filter(x => x.prot >= g.prot).length;
   let s = 'CONTEXTO ACTUAL (' + new Date().toLocaleString('es-MX') + ')\n';
   s += userDesc() + '\n' + trainDesc() + '\n';
@@ -3216,7 +3300,7 @@ function buildContext() {
   if (S.cur) s += 'Sesión en curso: ' + S.cur.name + '.\n';
   const MP = menuPlan(); if (MP.ok) s += 'Menú del plan (' + fmt(MP.tot.p) + ' g proteína, ' + fmt(MP.tot.kcal) + ' kcal): ' + MP.meals.map(m => m.n + ' ' + m.name + (menuDone(m.n) ? ' [registrada hoy]' : menuSkip(m.n) ? ' [saltada hoy]' : '') + ': ' + m.items.map(i => i.label + ' ' + i.qty).join(', ')).join(' | ') + '.\n';
   s += suppCtxLine();
-  const tw = totals(); s += 'Líquidos hoy: ' + fmt(tw.water) + ' ml (agua ' + fmt(tw.wk.agua) + ', té ' + fmt(tw.wk.te) + ', café ' + fmt(tw.wk.cafe) + '); cafeína ' + Math.round(tw.caf) + ' mg.\n';
+  const tw = totals(dkey()); s += 'Líquidos hoy: ' + fmt(tw.water) + ' ml (agua ' + fmt(tw.wk.agua) + ', té ' + fmt(tw.wk.te) + ', café ' + fmt(tw.wk.cafe) + '); cafeína ' + Math.round(tw.caf) + ' mg.\n';
   const nx = nextRoutine(); s += 'Rutinas: ' + S.routines.map(r => r.name).join(', ') + '. Su secuencia de entrenamiento (no va por día de la semana; si falta un día, todo se recorre): ' + seqText() + '. Hoy: ' + (nx ? nx.name + ' (' + rtDesc(nx) + ')' : 'sin rutina asignada') + '.\n';
   return s;
 }
@@ -3265,9 +3349,9 @@ function renderCoach() {
     const g = S.settings.goals, th = S.settings.thr, sc = S.settings.scoop, mode = aiMode();
     const cT = calcTargets(), log = (S.coach && S.coach.log) || [];
     h += '<div class="card"><h2>Tu perfil</h2>' + profileForm(false) + (cT ? '<div class="kpi"><div><b>' + fmt(cT.imc) + '</b><span>IMC</span></div><div><b>' + cT.bmr.toLocaleString('es-MX') + '</b><span>kcal basales</span></div><div><b>' + cT.tdee.toLocaleString('es-MX') + '</b><span>Gasto diario estimado</span></div></div>' : '') + '</div>' +
-      '<div class="card"><h2>Metas diarias</h2><div class="small mute" style="margin-top:-4px">' + ({calc: 'Calculadas con tu perfil. ', claude: 'Ajustadas por Claude. ', manual: 'Fijadas a mano. '}[S.settings.goalSrc] || 'Pendientes: completa tu perfil. ') + esc(S.settings.goalSrc === 'manual' ? '' : S.settings.goalWhy || '') + '</div>' +
+      '<div class="card"><h2>Metas diarias</h2><div class="small mute" style="margin-top:-4px">' + ({calc: 'Calculadas con tu perfil. ', claude: 'Ajustadas por Claude. ', manual: 'Fijadas a mano. ', nutri: ''}[S.settings.goalSrc] || 'Pendientes: completa tu perfil. ') + esc(S.settings.goalSrc === 'manual' ? '' : S.settings.goalWhy || '') + '</div>' +
       '<label class="row" style="margin:12px 0;gap:10px;font-weight:600"><input type="checkbox" id="auto-coach" style="width:24px;height:24px"' + (S.settings.autoCoach ? ' checked' : '') + '> Claude ajusta mis metas y cargas automáticamente</label>' +
-      '<form id="goalsf"><div class="grid2">' + fld('g-prot', 'Proteína (g)', g.prot) + fld('g-kcal', 'Calorías (kcal)', g.kcal) + fld('g-carb', 'Carbohidratos (g)', g.carb) + fld('g-fat', 'Grasas (g)', g.fat) + fld('g-water', 'Agua (ml)', g.water) + fld('g-glass', 'Tamaño de vaso (ml)', S.settings.glass) + '</div><div class="grid2" style="margin-top:12px"><button class="btn" type="submit">Fijar a mano</button><button class="btn pri" type="button" data-act="recalc"' + (cT ? '' : ' disabled') + '>Recalcular con mi peso</button></div></form></div>' +
+      '<form id="goalsf"><div class="grid2">' + fld('g-prot', 'Proteína (g)', g.prot) + fld('g-kcal', 'Calorías (kcal)', g.kcal) + fld('g-carb', 'Carbohidratos (g)', g.carb) + fld('g-fat', 'Grasas (g)', g.fat) + fld('g-water', 'Agua (ml)', g.water) + fld('g-glass', 'Tamaño de vaso (ml)', S.settings.glass) + '</div><div class="grid2" style="margin-top:12px"><button class="btn" type="submit">Fijar a mano</button><button class="btn pri" type="button" data-act="recalc"' + (cT ? '' : ' disabled') + '>' + (isNutri() ? 'Quitar metas del nutriólogo' : 'Recalcular con mi peso') + '</button></div></form></div>' +
       eventsSettings() +
       '<div class="card"><div class="row between"><h2 style="margin:0">Bitácora de Claude</h2><button class="btn sm" data-act="review"' + (reviewBusy ? ' disabled' : '') + '>Revisar ahora</button></div>' + (log.length ? '<ul class="res-l">' + log.slice(0, 10).map(l => '<li style="padding:8px 0"><div class="small mute">' + sday(new Date(l.t), {weekday: 'short', day: 'numeric', month: 'short'}) + ', ' + hhmm(l.t) + ' — ' + esc(l.reason) + '</div><div>' + esc(l.resumen) + '</div>' + (l.applied ? '<div class="small" style="color:var(--h2o)">Metas: proteína ' + l.applied.from.prot + ' → ' + l.applied.to.prot + ' g, ' + l.applied.from.kcal + ' → ' + l.applied.to.kcal + ' kcal</div>' : '') + '</li>').join('') + '</ul>' : '<div class="empty">Aún no hay revisiones.</div>') + '</div>' +
       '<div class="card"><details class="set-d"' + (mode ? '' : ' open') + '><summary><h3>Conexión con Claude</h3></summary><div style="margin-top:8px">' +
@@ -3280,7 +3364,7 @@ function renderCoach() {
       '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' +
       '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 15</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 16</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
@@ -3522,7 +3606,7 @@ document.addEventListener('click', async ev => {
     case 'mspan': S.macSpan = +b.dataset.v; save(); renderMac(); break;
     /* coach vivo */
     case 'review': runReview('revisión pedida', true); break;
-    case 'recalc': applyCalc(); renderCoach(); break;
+    case 'recalc': if (isNutri()) { if (!(await ask('Quitar las metas de tu nutriólogo', 'Se reemplazan por las que calcula la app con tu perfil.', 'Recalcular', true))) break; S.settings.goalSrc = 'calc'; } applyCalc(); renderCoach(); break;
     case 'revert': { const p = S.coach && S.coach.plan; if (!p || !p.applied) break; Object.assign(S.settings.goals, p.applied.from); S.settings.goalSrc = 'manual'; S.settings.goalWhy = ''; p.applied = null; save(); render(); toast('Metas anteriores restauradas.'); break; }
     /* coach y datos */
     case 'sugq': sendChat(b.dataset.q); break;
@@ -3555,9 +3639,9 @@ document.addEventListener('submit', e => {
     closeModal(); render(); toast('Comida actualizada.');
   } else if (f.id === 'chatform') { const v = $('#chatin').value; $('#chatin').value = ''; sendChat(v); }
   else if (f.id === 'goalsf') {
-    S.settings.goalSrc = 'manual'; S.settings.goalWhy = '';
+    S.settings.goalSrc = S.settings.goalSrc === 'nutri' ? 'nutri' : 'manual'; S.settings.goalWhy = '';
     const g = S.settings.goals; g.prot = num($('#g-prot').value) || g.prot; g.kcal = num($('#g-kcal').value) || g.kcal; g.carb = num($('#g-carb').value) || g.carb; g.fat = num($('#g-fat').value) || g.fat; g.water = num($('#g-water').value) || g.water;
-    S.settings.glass = Math.round(num($('#g-glass').value)) || S.settings.glass; save(); renderCoach(); toast('Metas guardadas.');
+    if (S.settings.goalSrc === 'nutri') S.settings.goalWhy = nutriWhy(g); S.settings.glass = Math.round(num($('#g-glass').value)) || S.settings.glass; save(); renderCoach(); toast('Metas guardadas.');
   } else if (f.id === 'thrf') {
     const t = S.settings.thr; t.sugarWarn = num($('#t-sw').value); t.sugarMax = Math.max(t.sugarWarn, num($('#t-sm').value)); t.fatWarn = num($('#t-fat').value); t.caf = num($('#t-caf').value); save(); renderCoach(); toast('Umbrales guardados.');
   } else if (f.id === 'scoopf') {
