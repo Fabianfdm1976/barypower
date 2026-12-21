@@ -625,7 +625,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   const ds = defaults().settings, rs = raw.settings || {};
   s.settings = Object.assign(ds, rs);
@@ -744,6 +744,22 @@ function normalize(raw) {
     }
     s.r16 = true;
   }
+  if (!s.p17) {
+    // v17: su proteína es Carnivor de MuscleMeds, Chocolate Fudge, bote de 8 lb (etiqueta: 1 scoop de 36.4 g = 120 kcal, 23 g proteína, 8 g carbs, 1 g fibra,
+    // 0 azúcar, 0 grasa; 100 porciones). 1 scoop por toma, 2 tomas al día, aparte del menú; él decidió no reducir comida aunque pase de 1800 kcal.
+    if (s.profile && s.profile.bari) {
+      const CV = {name: 'Carnivor Chocolate Fudge', brand: 'MuscleMeds', form: 'polvo', porcion: '1 scoop (36.4 g)', kcal: 120, prot: 23, carb: 8, sugar: 0, fat: 0, caf: null,
+        act: [{n: 'Proteína de res aislada hidrolizada', v: 23, u: 'g'}, {n: 'Creatina monohidratada', v: 2.5, u: 'g'}, {n: 'BCAA (leucina, valina, isoleucina)', v: null, u: ''}, {n: 'GKG, OKG, AKG y KIC', v: null, u: ''}],
+        dose: 1, when: [], days: 'diario', stock: 100, scoop: true, uso: '', warn: [], active: true};
+      let c = s.supps.find(x => x && /carnivor/i.test(x.name || ''));
+      s.supps.forEach(x => { if (x && x !== c && x.scoop) { x.scoop = false; if (x.active) { x.active = false; x.hist = (x.hist || []).concat([{t: Date.now(), w: 'Pausado'}]); } } });
+      if (c) Object.assign(c, CV, {hist: (c.hist || []).concat([{t: Date.now(), w: 'Editado'}])});
+      else { c = Object.assign({}, CV, {id: uid(), hist: [{t: Date.now(), w: 'Empezó'}]}); s.supps.push(c); }
+      s.settings.scoop = {name: c.name, kcal: 120, prot: 23, carb: 8, sugar: 0, fat: 0};
+      s.settings.tomas = 2;
+    }
+    s.p17 = true;
+  }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
   s.v = 11;
@@ -839,7 +855,7 @@ let menuMemo = null;
 function tazas(f) { const q = Math.round(f * 4) / 4; if (!q || Math.abs(f - q) > 0.03) return ''; const w = Math.floor(q), r = q - w, fr = {0.25: '¼', 0.5: '½', 0.75: '¾'}[r] || ''; return (w ? w + (fr ? ' ' + fr : '') : fr) + (q > 1 ? ' tazas' : ' taza'); }
 const scoopsIn = m => m.it.filter(i => i[0] === 'prote').reduce((a, i) => a + i[1], 0);
 function menuPlan() {
-  const MENU = curMenu(), g = S.settings.goals, sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv, S.settings.goalSrc]);
+  const MENU = curMenu(), g = S.settings.goals, sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv, S.settings.goalSrc, S.settings.tomas]);
   if (menuMemo && menuMemo.key === key) return menuMemo;
   const scoops = MENU.reduce((a, m) => a + m.it.filter(i => i[0] === 'prote').reduce((b2, i) => b2 + i[1], 0), 0);
   // Un scoop dentro de una comida con alimentos (la cena) es proteína extra: no le quita su parte a las demás comidas.
@@ -861,6 +877,7 @@ function menuPlan() {
     tot.p += mac.prot; tot.c += mac.carb; tot.f += mac.fat; tot.kcal += mac.kcal;
     return {n: m.n, name: m.name, items, mac};
   }) : [];
+  if (ok) tomaMeals().forEach(m => { meals.push(m); tot.p += m.mac.prot; tot.c += m.mac.carb; tot.f += m.mac.fat; tot.kcal += m.mac.kcal; });
   menuMemo = {key, ok, meals, tot};
   return menuMemo;
 }
@@ -874,7 +891,7 @@ function mealActs(m) {
 }
 function registerMenu(n) {
   const m = menuPlan().meals.find(x => x.n === n);
-  if (!m) { toast(menuPlan().ok ? 'El menú tiene comidas del 1 al 5.' : 'Completa tu perfil para calcular el menú.', null, null, 'warn'); return; }
+  if (!m) { toast(menuPlan().ok ? 'El menú tiene comidas del 1 al ' + Math.max(...menuPlan().meals.map(x => x.n)) + '.' : 'Completa tu perfil para calcular el menú.', null, null, 'warn'); return; }
   const f = addFood({name: 'Menú ' + n + ': ' + m.name, ...m.mac, src: 'menu', menu: n, items: m.items.map(i => ({n: i.label, g: i.k === 'prote' ? null : r1(i.g), fid: i.cur || null}))});
   const sc = m.items.filter(i => i.k === 'prote').reduce((a, i) => a + num(i.g), 0); if (f && sc) { useScoops(sc, f); save(); }
 }
@@ -892,7 +909,7 @@ function menuCard() {
       '<tr><td>Calorías</td><td class="r"><b>' + Math.round(M.tot.kcal) + '</b>' + diff(M.tot.kcal, g.kcal) + '</td><td class="r">' + fmt(g.kcal) + '</td></tr>' +
       '<tr><td>Carbohidratos</td><td class="r"><b>' + fmt(M.tot.c) + ' g</b>' + diff(M.tot.c, g.carb) + '</td><td class="r">' + fmt(g.carb) + ' g</td></tr>' +
       '<tr><td>Grasas</td><td class="r"><b>' + fmt(M.tot.f) + ' g</b>' + diff(M.tot.f, g.fat) + '</td><td class="r">' + fmt(g.fat) + ' g</td></tr></tbody></table>' +
-    (overK ? '<div class="alert bad">El menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal: ajusta cantidades.</div>' : '') +
+    (overK ? '<div class="alert bad">' + (nTomas() ? 'Con tus ' + nTomas() + (nTomas() === 1 ? ' toma' : ' tomas') + ' de proteína el menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal por ' + Math.round(M.tot.kcal - num(g.kcal)) + ' kcal. La comida no se reduce por las tomas.' : 'El menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal: ajusta cantidades.') + '</div>' : '') +
     (lowP && isNutri() ? '<div class="alert info">Con comida natural en plato chico el menú llega a ' + fmt(M.tot.p) + ' g de proteína y ' + Math.round(M.tot.kcal) + ' kcal. Los ' + Math.round(num(g.prot) - M.tot.p) + ' g que faltan se completan con proteína en polvo, sin pasar de ' + fmt(g.kcal) + ' kcal.</div>' : '') +
     (lowP && !isNutri() ? '<div class="alert warn">Con porciones chicas el menú queda ' + Math.round(num(g.prot) - M.tot.p) + ' g abajo de tu meta de proteína.' + (S.profile && !S.profile.bf ? ' Si conoces tu % de grasa, ponlo en tu perfil: la meta se calcula sobre tu masa magra.' : '') + '</div>' : '') +
     (lowK ? '<div class="alert info">Con porciones chicas el menú queda ' + Math.round(num(g.kcal) - M.tot.kcal) + ' kcal abajo de tu meta' + (lowP ? '' : '; la proteína sí se cubre') + '. Tu meta ya es el déficit más rápido dentro de lo recomendado; si comes solo el menú bajarías más rápido que eso.</div>' : '') +
@@ -1687,7 +1704,7 @@ async function suppAnalyze() {
 function suppCtx() {
   const p = S.profile || {}, g = {grasa: 'perder grasa', masa: 'ganar músculo', mantener: 'mantener'}[p.goal] || 'sin definir';
   return 'Usuario: ' + (p.sex === 'M' ? 'mujer' : 'hombre') + (p.age ? ' de ' + p.age + ' años' : '') + (bodyKg() ? ', ' + fmt(bodyKg()) + ' kg' : '') + ', objetivo: ' + g + '. ' + userFlagsTxt() + ' Entrena ' + (planDays().length || (p.days || '?')) + ' días por semana.\n' +
-    'Sus suplementos activos: ' + (S.supps.filter(s => s.active).map(s => s.name + ' [' + suppDose(s) + ', ' + suppWhen(s) + ', ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1].toLowerCase() + (s.caf ? ', cafeína ' + s.caf + ' mg por porción' : '') + ']').join('; ') || 'ninguno') + '.';
+    'Sus suplementos activos: ' + (S.supps.filter(s => s.active).map(s => s.name + ' [' + suppDose(s) + (s.scoop && nTomas() ? ' por toma, ' + tomaTxt() : '') + ', ' + suppWhen(s) + ', ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1].toLowerCase() + (s.caf ? ', cafeína ' + s.caf + ' mg por porción' : '') + ']').join('; ') || 'ninguno') + '.';
 }
 async function suppReview(id) {
   const s = S.supps.find(x => x.id === id); if (!s || sup.rev) return;
@@ -1748,7 +1765,7 @@ function suppCard(s) {
   const t = takenN(s.id);
   return '<div class="supc' + (s.active ? '' : ' off') + '"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b>' + esc(s.name) + '</b>' + (s.brand ? '<div class="small mute">' + esc(s.brand) + '</div>' : '') + '</div>' +
     (s.active && !s.scoop ? '<button class="btn sm' + (t ? '' : ' pri') + '" data-act="s-take" data-id="' + s.id + '">' + (t ? 'Tomado' + (t > 1 ? ' ×' + t : '') : 'Tomar') + '</button>' : '') + '</div>' +
-    '<div class="small" style="margin-top:4px">' + esc(suppDose(s)) + '. ' + esc(suppWhen(s)) + '. ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1] + '.' + (s.scoop ? ' Se registra con tu menú.' : '') + '</div>' +
+    '<div class="small" style="margin-top:4px">' + esc(suppDose(s)) + '. ' + esc(suppWhen(s)) + '. ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1] + '.' + (s.scoop ? ' Se registra con tu menú' + (nTomas() ? ': ' + tomaTxt() : '') + '.' : '') + '</div>' +
     ((num(s.prot) || num(s.kcal) || s.caf) ? '<div class="small mute">Por porción: ' + [num(s.prot) ? fmt(s.prot) + ' g proteína' : '', num(s.kcal) ? fmt(s.kcal) + ' kcal' : '', s.caf ? fmt(s.caf) + ' mg cafeína' : ''].filter(Boolean).join(', ') + '.</div>' : '') +
     (s.act && s.act.length ? '<div class="stags">' + s.act.map(a => '<span class="tag">' + esc(a.n) + (a.v != null ? ' ' + fmt(a.v) + (a.u ? ' ' + esc(a.u) : '') : '') + '</span>').join('') + '</div>' : '') +
     (s.stock != null ? '<div class="small ' + (lowStock(s) ? 'warnt' : 'mute') + '" style="margin-top:6px">' + stockTxt(s) + (lowStock(s) ? '. Toca comprar.' : '.') + '</div>' : '') +
@@ -1791,7 +1808,7 @@ function scanToSupp() {
 function suppCtxLine() {
   const a = S.supps.filter(s => s.active); if (!a.length) return '';
   const tk = day().supp || {};
-  return 'Suplementos: ' + a.map(s => s.name + ' (' + suppDose(s) + ', ' + suppWhen(s).toLowerCase() + (s.scoop ? ', es la proteína del menú' : '') + (suppToday(s) ? (tk[s.id] ? ', tomado hoy' : ', pendiente hoy') : '') + (lowStock(s) ? ', le queda poco' : '') + ')').join('; ') + '.\n';
+  return 'Suplementos: ' + a.map(s => s.name + ' (' + suppDose(s) + ', ' + suppWhen(s).toLowerCase() + (s.scoop ? ', es la proteína del menú' + (nTomas() ? ', ' + tomaTxt() : '') : '') + (suppToday(s) ? (tk[s.id] ? ', tomado hoy' : ', pendiente hoy') : '') + (lowStock(s) ? ', le queda poco' : '') + ')').join('; ') + '.\n';
 }
 /* ============ SPOTIFY: tu música en el gym (Web API con PKCE; el control de reproducción exige Premium) ============ */
 const SP_SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
@@ -2821,7 +2838,7 @@ function userFlagsTxt() {
 function userDesc() {
   const p = S.profile || {}, g = {grasa: 'perder grasa conservando y ganando músculo', masa: 'ganar masa muscular', mantener: 'mantener'}[p.goal] || 'mejorar su composición corporal';
   return 'Usuario: ' + (p.sex === 'M' ? 'mujer' : 'hombre') + (p.age ? ' de ' + p.age + ' años' : '') + (bodyKg() ? ', ' + fmt(bodyKg()) + ' kg' : '') + (p.height ? ', ' + p.height + ' cm' : '') +
-    '. Objetivo: ' + g + (p.focus ? ', con prioridad en ' + p.focus : '') + '. ' + userFlagsTxt() + (isNutri() ? ' Metas fijas de su nutriólogo, obligatorias (no propongas otras): máximo ' + fmt(S.settings.goals.kcal) + ' kcal al día, proteína ' + fmt(S.settings.goals.prot) + ' g, carbohidratos ' + fmt(S.settings.goals.carb) + ' g y grasa ' + fmt(S.settings.goals.fat) + ' g.' : '') +
+    '. Objetivo: ' + g + (p.focus ? ', con prioridad en ' + p.focus : '') + '. ' + userFlagsTxt() + (isNutri() ? ' Metas fijas de su nutriólogo, obligatorias (no propongas otras): máximo ' + fmt(S.settings.goals.kcal) + ' kcal al día, proteína ' + fmt(S.settings.goals.prot) + ' g, carbohidratos ' + fmt(S.settings.goals.carb) + ' g y grasa ' + fmt(S.settings.goals.fat) + ' g.' + (nTomas() ? ' Además del menú toma ' + tomaTxt() + ' de ' + S.settings.scoop.name + ' (' + fmt(S.settings.scoop.prot) + ' g proteína y ' + fmt(S.settings.scoop.kcal) + ' kcal por scoop); él decidió no reducir comida por las tomas aunque pase un poco del máximo de calorías.' : '') : '') +
     (num(p.age) && num(p.age) < 18 ? ' Es menor de edad: no propongas déficit calórico ni dietas restrictivas; prioriza rendimiento, proteína suficiente y hábitos.' : '');
 }
 function trainDesc() {
@@ -2915,6 +2932,21 @@ window.addEventListener('storage', e => { if (e.key === KEY) syncFromStore(); })
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromStore(); });
 window.addEventListener('focus', syncFromStore);
 window.addEventListener('pageshow', syncFromStore);
+// ---- v17: tomas de proteína en polvo aparte del menú del nutriólogo (la comida no se reduce por ellas) ----
+const TOMA_N0 = 6;
+function nTomas() { return isNutri() ? Math.max(0, Math.min(4, Math.round(num(S.settings.tomas)))) : 0; }
+function tomaMeals() {
+  const sc = S.settings.scoop, r = mfMac('prote'), out = [];
+  const label = 'Proteína en polvo' + (sc.name && !/^1 scoop/i.test(sc.name) ? ' (' + sc.name + ')' : '');
+  for (let i = 0; i < nTomas(); i++) {
+    const n = TOMA_N0 + i, ov = S.menuOv[n + ':prote'], gq = ov != null ? num(ov) : 1;
+    if (!(gq > 0)) continue;
+    const mac = {prot: r.p * gq, carb: r.c * gq, fat: r.f * gq, kcal: r.kcal * gq, sugar: r.sugar * gq, fiber: 0, na: 0};
+    out.push({n, name: 'Toma ' + (i + 1) + ' de proteína', toma: true, items: [{k: 'prote', label, g: gq, calc: 1, unit: 'scoops', qty: gq + (gq === 1 ? ' scoop' : ' scoops'), ov: ov != null, cur: null, mac}], mac: Object.assign({}, mac)});
+  }
+  return out;
+}
+const tomaTxt = () => nTomas() + (nTomas() === 1 ? ' toma' : ' tomas') + ' de 1 scoop al día';
 // ---- sesión ----
 let selRt = null, selEx = null;
 function mkItem(it) {
@@ -3364,7 +3396,7 @@ function renderCoach() {
       '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' +
       '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 16</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 17</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
