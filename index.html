@@ -494,6 +494,16 @@ const HOME_RT = [
   {id: 'c6', home: true, name: 'Casa: cuerpo completo y elíptica 2', cardio: {min: 20, type: 'Elíptica', mode: 'i12'}, ex: [HS('cs_sent', 4, '20', 30), HS('cs_flex_incl', 4, '12', 30), HS('cs_burpee', 4, '8'), HS('cs_stepup', 3, '12', 30), HS('cs_zanc_rev', 3, '12', 30), HT('cs_escal', 4, 30), HT('cs_jj', 3, 45, 15)]}
 ];
 const HOME_SEQ = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'rest'];
+// v18: plan de gimnasio para tus hijos (no es el tuyo): torso y pierna, cada grupo 2 veces por semana (Schoenfeld 2016), series de 6 a 15 reps cerca del fallo, 2 min entre ejercicios.
+const SD = (exId, sets, reps, rest) => ({exId, m: 'S', sets, reps, rest, tempo: '2-0-1', trans: 120});
+const STD_RT = [
+  {id: 'g1', name: 'Torso A: pecho y espalda', cardio: {min: 15, type: 'Caminadora inclinada', mode: 'cont'}, ex: [SD('pec_barra', 4, '6-10', 150), SD('esp_remo_barra', 4, '8-10', 150), SD('pec_incl_manc', 3, '8-12', 90), SD('esp_jalon', 3, '8-12', 90), SD('hom_lat_manc', 3, '12-15', 60), SD('bic_barra', 2, '10-12', 60), SD('tri_cuerda', 2, '10-12', 60)]},
+  {id: 'g2', name: 'Pierna A: sentadilla', cardio: {min: 15, type: 'Bicicleta', mode: 'cont'}, ex: [SD('pie_sentadilla', 4, '6-10', 180), SD('fem_rumano', 3, '8-10', 150), SD('pie_prensa', 3, '10-12', 120), SD('fem_acostado', 3, '10-12', 75), SD('pan_pie', 3, '12-15', 60), SD('abd_polea', 3, '12-15', 60)]},
+  {id: 'g3', name: 'Torso B: hombro y espalda', cardio: {min: 15, type: 'Elíptica', mode: 'cont'}, ex: [SD('hom_militar', 3, '6-10', 150), SD('esp_dom_asist', 3, '6-10', 120), SD('pec_plano_manc', 3, '8-12', 90), SD('esp_remo_polea', 3, '10-12', 90), SD('hom_facepull', 3, '12-15', 60), SD('bic_martillo', 2, '10-12', 60), SD('tri_frances', 2, '10-12', 60)]},
+  {id: 'g4', name: 'Pierna B: cadera', cardio: {min: 15, type: 'Bicicleta', mode: 'cont'}, ex: [SD('pie_hack', 3, '8-12', 150), SD('glu_hip', 3, '8-12', 120), SD('pie_ext', 3, '12-15', 75), SD('fem_sentado', 3, '10-12', 75), SD('pan_sentado', 3, '12-15', 60), SD('abd_colgado', 3, '10-15', 60)]}
+];
+const STD_SEQ = ['g1', 'g2', 'rest', 'g3', 'g4', 'rest'];
+const FAB_RT = ['eb', 'pt', 'pl', 'sup', 'pl2', 'ph'];
 const PROTO37 = 'Sistema 3/7: con ~70% de tu 1RM haces 5 series de 3, 4, 5, 6 y 7 reps con 15 s de pausa entre ellas; descansas 150 s y repites la ronda.';
 /* ============ FICHAS DE EJERCICIO: patrón, músculos y mapa del cuerpo ============ */
 const MUS = {pecho: 'Pectoral mayor', pecho_sup: 'Pectoral superior (clavicular)', deltoide_ant: 'Deltoide anterior', deltoide_lat: 'Deltoide lateral', deltoide_post: 'Deltoide posterior', trapecio_sup: 'Trapecio superior', trapecio_medio: 'Trapecio medio y romboides', dorsal: 'Dorsal ancho y redondo mayor', erectores: 'Erectores de la columna', biceps: 'Bíceps', braquial: 'Braquial y braquiorradial', triceps: 'Tríceps', antebrazo_flex: 'Flexores del antebrazo', antebrazo_ext: 'Extensores del antebrazo', abdomen: 'Recto abdominal', gluteo: 'Glúteo mayor', gluteo_medio: 'Glúteo medio', cuadriceps: 'Cuádriceps', aductores: 'Aductores', femoral: 'Femorales (isquiotibiales)', pantorrilla: 'Pantorrilla (gastrocnemio y sóleo)'};
@@ -611,7 +621,7 @@ const infoBtn = (id, back) => '<button class="ib info" aria-label="Ficha del eje
 /* ============ estado ============ */
 function defaults() {
   return {
-    v: 11, supps: [], makeup: [], block: newBlock(), plan: {}, seq: {list: DEF_SEQ.slice(), pos: 0, since: dkey()},
+    v: 11, supps: [], makeup: [], block: newBlock(), plan: {}, seq: {list: STD_SEQ.slice(), pos: 0, since: dkey()},
     settings: {
       goals: {prot:0, kcal:0, carb:0, fat:0, water:0}, goalSrc: '', goalWhy: '', goalT: 0, autoCoach: true,
       glass: 250, freq: 1, apiKey: '', model: 'claude-sonnet-5-5', spot: {cid: '', rt: '', at: '', exp: 0, pl: {}, auto: true, cardioSw: true, shuffle: true},
@@ -619,14 +629,15 @@ function defaults() {
       scoop: {name:'1 scoop de proteína', kcal:120, prot:24, carb:3, sugar:1, fat:1.5},
       lean: 'pollo'
     },
-    days: {}, workouts: [], routines: clone(DEF_RT), customEx: [], chat: [], products: [], body: [], orm: {}, ormU: {}, units: {}, menuOv: {}, profile: null, coach: {}, excluded: DEF_EXCLUDED.slice(), events: [{id: 'ev_reunion', name: 'Reunión anual de la empresa', start: '2026-12-16', end: '2026-12-18', train: false, plan: null, checks: {}}],
+    days: {}, workouts: [], routines: clone(STD_RT), customEx: [], chat: [], products: [], body: [], orm: {}, ormU: {}, units: {}, menuOv: {}, profile: null, coach: {}, excluded: DEF_EXCLUDED.slice(), events: [],
     rest: null, cur: null, cardioRun: null, tab: 'hoy', nutTab: 'desc', exTab: 'train', coTab: 'coach'
   };
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
+  if (raw.profile && raw.profile.bari) { if (!Array.isArray(raw.routines)) s.routines = clone(DEF_RT); if (!raw.seq) s.seq = {list: DEF_SEQ.slice(), pos: 0, since: dkey()}; }
   const ds = defaults().settings, rs = raw.settings || {};
   s.settings = Object.assign(ds, rs);
   s.settings.goals = Object.assign(defaults().settings.goals, rs.goals || {});
@@ -760,6 +771,23 @@ function normalize(raw) {
     }
     s.p17 = true;
   }
+  if (!s.k18) {
+    // v18: en los teléfonos de tus hijos se quita todo lo de Fabián: su evento y su viaje, el scoop del menú, los ajustes de su menú
+    // y, si entrenan en gimnasio con las rutinas de Fabián, se cargan las del plan estándar (las anteriores quedan respaldadas; los registros no se tocan).
+    if (s.profile && !s.profile.bari) {
+      s.events = (s.events || []).filter(e => e && e.id !== 'ev_reunion' && e.name !== 'Viaje a Guadalajara' && e.name !== 'Reunión anual de la empresa');
+      s.gdlAsked = true;
+      (s.supps || []).forEach(x => { if (x) x.scoop = false; });
+      s.settings.tomas = 0; s.menuOv = {};
+      if (s.profile.where !== 'casa' && (s.routines || []).some(r => r && FAB_RT.includes(r.id))) {
+        s.routinesFab = clone(s.routines);
+        s.routines = clone(STD_RT);
+        s.seq = Object.assign({list: STD_SEQ.slice()}, seqFromLast(STD_SEQ, s.workouts || []));
+        s.dayDraft = null; s.makeup = [];
+      }
+    }
+    s.k18 = true;
+  }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
   s.v = 11;
@@ -817,20 +845,36 @@ const MF = {
 const MENU = [
   {n: 1, name: 'Desayuno', it: [['claras', 120, 120, 10], ['verd', 160, 160, 10]], p: .34, c: .30, f: .25},
   {n: 2, name: 'Colación', it: [['prote', 2, 2, 1], ['nuez', 0, 30, 5]], p: 0, c: .02, f: .20},
-  {n: 3, name: 'Comida', cap: 350, it: [['pescado', 100, 200, 10], ['arroz', 0, 120, 10], ['frijol', 0, 120, 10], ['verd', 50, 120, 10], ['aguacate', 0, 50, 5]], p: .38, c: .40, f: .30},
+  {n: 3, name: 'Comida: pescado con arroz y verduras', cap: 350, it: [['pescado', 100, 200, 10], ['arroz', 60, 150, 10], ['verd', 50, 120, 10], ['aguacate', 0, 50, 5]], p: .38, c: .40, f: .30},
   {n: 4, name: 'Colación antes de entrenar', it: [['prote', 1, 1, 1]], p: 0, c: .03, f: .02},
   {n: 5, name: 'Cena: sándwich después de entrenar', cap: 300, it: [['prote', 1, 1, 1], ['pan', 64, 64, 32], ['panela', 30, 90, 10], ['claras', 0, 198, 33], ['lechuga', 20, 40, 10], ['aguacate', 0, 40, 5]], p: .28, c: .25, f: .23}
 ];
 // Plato chico: gramos de comida por tiempo (cap de cada comida; la avena cruda cuenta ×2.5 por lo que crece al prepararla).
 // v16: con metas del nutriólogo, el menú es solo comida natural (la proteína en polvo es aparte). Sin tilapia.
 const MENU_NAT = [
-  {n: 1, name: 'Desayuno', it: [['claras', 120, 120, 10], ['verd', 160, 160, 10]], p: .34, c: .30, f: .25},
-  {n: 2, name: 'Colación', cap: 280, it: [['yogur', 150, 250, 10], ['fresa', 0, 80, 10], ['nuez', 0, 10, 5]], p: .15, c: .14, f: .12},
-  {n: 3, name: 'Comida', cap: 420, it: [['pollo', 150, 250, 10], ['arroz', 0, 100, 10], ['frijol', 0, 80, 10], ['verd', 60, 120, 10], ['aguacate', 0, 30, 5]], p: .34, c: .40, f: .35},
-  {n: 4, name: 'Colación antes de entrenar', cap: 220, it: [['atun', 100, 170, 10], ['pepino', 0, 60, 10]], p: .16, c: .02, f: .05},
-  {n: 5, name: 'Cena: sándwich después de entrenar', cap: 340, it: [['pan', 64, 64, 32], ['pollo', 100, 200, 10], ['panela', 0, 30, 10], ['lechuga', 20, 40, 10], ['aguacate', 0, 30, 5]], p: .35, c: .44, f: .48}
+  {n: 1, name: 'Desayuno: claras con verduras', it: [['claras', 120, 120, 10], ['verd', 160, 160, 10]], p: .34, c: .30, f: .25},
+  {n: 2, name: 'Colación: yogur griego con fresas y nuez', cap: 280, it: [['yogur', 150, 250, 10], ['fresa', 60, 100, 10], ['nuez', 10, 15, 5]], p: .15, c: .14, f: .12},
+  {n: 3, name: 'Comida: pechuga de pollo con arroz y verduras', cap: 420, it: [['pollo', 150, 250, 10], ['arroz', 80, 150, 10], ['verd', 60, 120, 10], ['aguacate', 0, 30, 5]], p: .34, c: .40, f: .35},
+  {n: 4, name: 'Colación antes de entrenar: atún con pepino', cap: 220, it: [['atun', 100, 170, 10], ['pepino', 40, 80, 10]], p: .16, c: .02, f: .05},
+  {n: 5, name: 'Cena: sándwich de pollo después de entrenar', cap: 340, it: [['pan', 64, 64, 32], ['pollo', 100, 200, 10], ['panela', 0, 30, 10], ['lechuga', 20, 40, 10], ['aguacate', 0, 30, 5]], p: .35, c: .44, f: .48}
 ];
-function curMenu() { return isNutri() ? MENU_NAT : MENU; }
+// v18: menú de quien no es Fabián: comida natural, porciones normales, un solo carbohidrato por comida y sin proteína en polvo.
+const MENU_STD = [
+  {n: 1, name: 'Desayuno: huevo con verduras y pan integral', cap: 650, it: [['huevo', 100, 200, 50], ['verd', 80, 160, 10], ['pan', 64, 128, 32]], p: .23, c: .25, f: .35, pw: 3},
+  {n: 2, name: 'Colación: yogur griego con fresas', cap: 450, it: [['yogur', 150, 250, 10], ['fresa', 100, 250, 10]], p: .12, c: .12, f: .02, pw: 3},
+  {n: 3, name: 'Comida: pechuga de pollo con arroz y verduras', cap: 800, it: [['pollo', 120, 250, 10], ['arroz', 150, 300, 10], ['verd', 100, 200, 10], ['aguacate', 0, 60, 5]], p: .30, c: .35, f: .30, pw: 3},
+  {n: 4, name: 'Colación: atún con pepino', cap: 350, it: [['atun', 80, 140, 10], ['pepino', 60, 150, 10]], p: .12, c: .03, f: .03, pw: 3},
+  {n: 5, name: 'Cena: pescado con frijoles y verduras', cap: 700, it: [['pescado', 100, 200, 10], ['frijol', 150, 250, 10], ['verd', 100, 200, 10], ['aguacate', 0, 50, 5]], p: .23, c: .25, f: .30, pw: 3}
+];
+function curMenu() { return isNutri() ? MENU_NAT : isBari() ? MENU : MENU_STD; }
+// Las porciones del menú estándar se escalan a la meta de calorías de cada quien (referencia: 2000 kcal).
+function menuFor(g) {
+  const M = curMenu(); if (M !== MENU_STD) return M;
+  const f = Math.min(2.2, Math.max(0.6, num(g.kcal) / 2000)), sc = (v, st, x) => v ? Math.max(st, Math.round(v * x / st) * st) : 0;
+  // Tope de porción razonable por alimento, aunque la meta sea muy alta.
+  const MAXG = {pan: 128, huevo: 200, fresa: 300, arroz: 400, frijol: 300, yogur: 300, pollo: 250, pescado: 250, atun: 170, aguacate: 80, verd: 250, pepino: 200};
+  return M.map(m => Object.assign({}, m, {cap: Math.round(m.cap * f), it: m.it.map(([k, lo, hi, st]) => { const l = sc(lo, st, Math.min(f, 1)); return [k, l, Math.max(l, Math.min(MAXG[k] || 1e4, sc(hi, st, f))), st]; })}));
+}
 function mfMac(k) {
   if (k === 'prote') { const sc = S.settings.scoop; return {p: num(sc.prot), c: num(sc.carb), f: num(sc.fat), kcal: num(sc.kcal), sugar: num(sc.sugar), fiber: 0, na: 0, vol: 0}; }
   const m = MF[k], c = m.cur ? CURBY.get(m.cur) : null, v = c ? c.n : m.v;
@@ -838,7 +882,7 @@ function mfMac(k) {
 }
 // Ajusta los gramos de cada comida para acercarse a su parte de la meta (proteína con más peso) sin pasar del plato chico.
 function solveMeal(m, T) {
-  const rows = m.it.map(([k, lo, hi, st]) => ({k, lo, hi, st, r: mfMac(k)})), W = [['p', m.p ? 8 : 0], ['kcal', 6], ['c', 0.5], ['f', 0.5]];
+  const rows = m.it.map(([k, lo, hi, st]) => ({k, lo, hi, st, r: mfMac(k)})), W = [['p', m.p ? (m.pw || 8) : 0], ['kcal', 6], ['c', 0.5], ['f', 0.5]];
   const x = rows.map(r => (r.lo + r.hi) / 2);
   for (let it = 0; it < 150; it++) rows.forEach((r, i) => {
     if (r.lo === r.hi) return;
@@ -855,7 +899,7 @@ let menuMemo = null;
 function tazas(f) { const q = Math.round(f * 4) / 4; if (!q || Math.abs(f - q) > 0.03) return ''; const w = Math.floor(q), r = q - w, fr = {0.25: '¼', 0.5: '½', 0.75: '¾'}[r] || ''; return (w ? w + (fr ? ' ' + fr : '') : fr) + (q > 1 ? ' tazas' : ' taza'); }
 const scoopsIn = m => m.it.filter(i => i[0] === 'prote').reduce((a, i) => a + i[1], 0);
 function menuPlan() {
-  const MENU = curMenu(), g = S.settings.goals, sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv, S.settings.goalSrc, S.settings.tomas]);
+  const g = S.settings.goals, MENU = menuFor(g), sc = S.settings.scoop, key = JSON.stringify([g, sc, S.menuOv, S.settings.goalSrc, S.settings.tomas, isBari()]);
   if (menuMemo && menuMemo.key === key) return menuMemo;
   const scoops = MENU.reduce((a, m) => a + m.it.filter(i => i[0] === 'prote').reduce((b2, i) => b2 + i[1], 0), 0);
   // Un scoop dentro de una comida con alimentos (la cena) es proteína extra: no le quita su parte a las demás comidas.
@@ -899,22 +943,17 @@ function menuCard() {
   const M = menuPlan(), g = S.settings.goals;
   if (!M.ok) return '<div class="card"><h2>Tu menú</h2><div class="empty">Completa tu perfil en Coach, Ajustes, para calcular tus metas y tu menú.</div></div>';
   const diff = (a, b) => { const d = Math.round(a - b); return d === 0 ? '' : ' <span class="mute">(' + (d > 0 ? '+' : '') + d + ')</span>'; };
-  const lowK = !isNutri() && M.tot.kcal < num(g.kcal) * 0.95, lowP = M.tot.p < num(g.prot) * 0.95, overK = isNutri() && M.tot.kcal > num(g.kcal);
-  return '<div class="card"><h2>Tu menú</h2><div class="mot" style="margin:0 0 8px">' + esc(fraseDia('diet')) + '</div><div class="small mute">Calculado para tus metas. Para registrar una comida escribe su número en ¿Qué comiste?, o toca Registrar. Toca un alimento para cambiar su cantidad.</div>' +
+  return '<div class="card"><h2>Tu menú</h2><div class="mot" style="margin:0 0 8px">' + esc(fraseDia('diet')) + '</div>' +
     M.meals.map(m => '<div class="mnu' + (menuDone(m.n) ? ' done' : menuSkip(m.n) ? ' skip' : '') + '"><div class="mnuh"><span class="mnum">' + m.n + '</span><div class="mnut"><b>' + esc(m.name) + '</b><span>' + fmt(m.mac.prot) + ' g proteína, ' + Math.round(m.mac.kcal) + ' kcal, carbs ' + fmt(m.mac.carb) + ' g, grasa ' + fmt(m.mac.fat) + ' g</span></div></div>' +
-      '<ul class="mnui">' + m.items.map(i => '<li><button data-act="menu-edit" data-key="' + m.n + ':' + i.k + '"><span>' + esc(i.label) + '</span><b>' + esc(i.qty) + (i.ov ? ' *' : '') + '</b></button></li>').join('') + '</ul>' +
+      '<ul class="mnui">' + m.items.map((i, k) => '<li><button data-act="menu-edit" data-key="' + m.n + ':' + i.k + '"><span>' + (k ? '+ ' : '') + esc(i.label) + '</span><b>' + esc(i.qty) + (i.ov ? ' *' : '') + '</b></button></li>').join('') + '</ul>' +
       mealActs(m) + '</div>').join('') +
     '<table class="prt" style="margin-top:12px"><thead><tr><th>Total del menú</th><th class="r">Menú</th><th class="r">Meta</th></tr></thead><tbody>' +
       '<tr><td>Proteína</td><td class="r"><b>' + fmt(M.tot.p) + ' g</b>' + diff(M.tot.p, g.prot) + '</td><td class="r">' + fmt(g.prot) + ' g</td></tr>' +
       '<tr><td>Calorías</td><td class="r"><b>' + Math.round(M.tot.kcal) + '</b>' + diff(M.tot.kcal, g.kcal) + '</td><td class="r">' + fmt(g.kcal) + '</td></tr>' +
       '<tr><td>Carbohidratos</td><td class="r"><b>' + fmt(M.tot.c) + ' g</b>' + diff(M.tot.c, g.carb) + '</td><td class="r">' + fmt(g.carb) + ' g</td></tr>' +
       '<tr><td>Grasas</td><td class="r"><b>' + fmt(M.tot.f) + ' g</b>' + diff(M.tot.f, g.fat) + '</td><td class="r">' + fmt(g.fat) + ' g</td></tr></tbody></table>' +
-    (overK ? '<div class="alert bad">' + (nTomas() ? 'Con tus ' + nTomas() + (nTomas() === 1 ? ' toma' : ' tomas') + ' de proteína el menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal por ' + Math.round(M.tot.kcal - num(g.kcal)) + ' kcal. La comida no se reduce por las tomas.' : 'El menú pasa tu máximo de ' + fmt(g.kcal) + ' kcal: ajusta cantidades.') + '</div>' : '') +
-    (lowP && isNutri() ? '<div class="alert info">Con comida natural en plato chico el menú llega a ' + fmt(M.tot.p) + ' g de proteína y ' + Math.round(M.tot.kcal) + ' kcal. Los ' + Math.round(num(g.prot) - M.tot.p) + ' g que faltan se completan con proteína en polvo, sin pasar de ' + fmt(g.kcal) + ' kcal.</div>' : '') +
-    (lowP && !isNutri() ? '<div class="alert warn">Con porciones chicas el menú queda ' + Math.round(num(g.prot) - M.tot.p) + ' g abajo de tu meta de proteína.' + (S.profile && !S.profile.bf ? ' Si conoces tu % de grasa, ponlo en tu perfil: la meta se calcula sobre tu masa magra.' : '') + '</div>' : '') +
-    (lowK ? '<div class="alert info">Con porciones chicas el menú queda ' + Math.round(num(g.kcal) - M.tot.kcal) + ' kcal abajo de tu meta' + (lowP ? '' : '; la proteína sí se cubre') + '. Tu meta ya es el déficit más rápido dentro de lo recomendado; si comes solo el menú bajarías más rápido que eso.</div>' : '') +
     (Object.keys(S.menuOv).length ? '<button class="btn ghost sm full" style="margin-top:8px" data-act="menu-reset">Volver a las cantidades calculadas (* = ajustado por ti)</button>' : '') +
-    '<div class="small mute" style="margin-top:8px">Nutrientes: USDA SR28. Queso panela: etiqueta típica en México (fuente secundaria); si la tuya es light, ajusta los gramos. Verduras: promedio de calabacita, brócoli, nopal y espinaca cocidos.</div></div>';
+    '<div class="small mute" style="margin-top:8px">Nutrientes: USDA SR28' + (curMenu().some(m => m.it.some(i => i[0] === 'panela')) ? '; queso panela: etiqueta típica en México' : '') + '. Verduras: promedio de calabacita, brócoli, nopal y espinaca cocidos.</div></div>';
 }
 function menuQuick() {
   const M = menuPlan(); if (!M.ok) return '';
@@ -973,8 +1012,10 @@ const FR = {
     'Proteína en su lugar: así se alimenta el músculo.', 'Sin adivinar: así sí se nota el cambio.'],
   fin: ['Un entrenamiento más que nadie te quita.', 'Hoy cumpliste. Mañana se nota.', 'Así se arma el cambio: un día a la vez.']
 };
-function fraseDia(k) { const l = FR[k], d = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); return l[(d * 7 + l.length) % l.length]; }
-function frase(k) { S.frI = S.frI || {}; const l = FR[k], i = (S.frI[k] == null ? Math.floor(Math.random() * l.length) : S.frI[k] + 1) % l.length; S.frI[k] = i; return l[i]; }
+const FR_FAB = ['Los deltoides no crecen con ganas, crecen con repeticiones como esta.', 'A los 50 el músculo se gana igual: con tensión y constancia. Vas bien.', 'Cada 3/7 completo es carga que la próxima vez vas a subir.'];
+function frL(k) { return isBari() ? FR[k] : FR[k].filter(x => !FR_FAB.includes(x)); }
+function fraseDia(k) { const l = frL(k), d = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); return l[(d * 7 + l.length) % l.length]; }
+function frase(k) { S.frI = S.frI || {}; const l = frL(k), i = (S.frI[k] == null ? Math.floor(Math.random() * l.length) : S.frI[k] + 1) % l.length; S.frI[k] = i; return l[i]; }
 function cardioMot(st) {
   const el = st.el, tot = el + st.left;
   if (st.fin) return 'Cardio terminado. Hoy sí cumpliste completo.';
@@ -1048,6 +1089,7 @@ function aiErr(e) { return e.message === 'NO_KEY' ? 'Falta tu API key de Claude.
 /* ============ alertas bariátricas ============ */
 function bariAlerts(it) {
   const th = S.settings.thr, out = [];
+  if (!isBari()) return out;
   let sug = nn(it.sugar), sugLbl = it.sugarLbl || 'azúcar añadida';
   if (sug === null && nn(it.sugarTotal) !== null) { sug = nn(it.sugarTotal); sugLbl = 'azúcares totales (la etiqueta no separa añadidos)'; }
   if (sug !== null && isBari()) {
@@ -1062,7 +1104,7 @@ function bariAlerts(it) {
   if (Array.isArray(it.stim) && it.stim.length) out.push(['warn', 'Estimulantes presentes: ' + it.stim.join(', ') + '.']);
   return out;
 }
-const alertsHTML = (list, okMsg) => list.length ? list.map(a => '<div class="alert ' + a[0] + '">' + esc(a[1]) + '</div>').join('') : (okMsg === false ? '' : '<div class="alert ok">Sin alertas con tus umbrales actuales.</div>');
+const alertsHTML = (list, okMsg) => !isBari() ? '' : list.length ? list.map(a => '<div class="alert ' + a[0] + '">' + esc(a[1]) + '</div>').join('') : (okMsg === false ? '' : '<div class="alert ok">Sin alertas con tus umbrales actuales.</div>');
 
 /* ============ registro de comidas y agua ============ */
 function addFood(it, opts = {}) {
@@ -1125,7 +1167,7 @@ function tick() {
     if (rs) rs.textContent = left > 0 ? (S.rest.label || 'Descanso') + ': ' + mmss(S.rest.total * 1000) + (S.rest.msg ? '. ' + S.rest.msg : '') : 'Listo: ' + nx;
   } else {
     if (rc) { rc.textContent = '00:00'; rc.className = 'clock'; }
-    if (rs) rs.textContent = '15 s entre series, 2:30 entre rondas, 4:00 entre ejercicios';
+    if (rs) rs.textContent = isBari() ? '15 s entre series, 2:30 entre rondas, 4:00 entre ejercicios' : '';
   }
   const tc = $('#totclock'), ts = $('#totsub');
   if (tc && S.cur) {
@@ -1272,7 +1314,7 @@ function profileForm(compact) {
     '<div><label class="f" for="p-where">Dónde entrenas</label><select id="p-where"><option value="gym"' + (p.where !== 'casa' ? ' selected' : '') + '>Gimnasio</option><option value="casa"' + (p.where === 'casa' ? ' selected' : '') + '>Casa (peso corporal y elíptica)</option></select></div>' +
     '<div><label class="f" for="p-focus">Prioridad (opcional)</label><input type="text" id="p-focus" placeholder="Ej. glúteo, hombro" value="' + esc(p.focus || '') + '"></div>' +
     '<div><label class="f" for="p-lvl">Experiencia</label><select id="p-lvl">' + [['novato', 'Menos de 1 año'], ['intermedio', '1 a 3 años'], ['avanzado', 'Más de 3 años']].map(o => '<option value="' + o[0] + '"' + ((p.level || 'novato') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div></div>' +
-    '<fieldset class="pfl"><legend class="f">Marca si aplica</legend>' + [['p-bari', 'bari', 'Cirugía bariátrica'], ['p-sarco', 'sarco', 'Sarcopenia'], ['p-hombro', 'hombro', 'Lesión de hombro']].map(o => '<label class="sck"><input type="checkbox" id="' + o[0] + '"' + (p[o[1]] ? ' checked' : '') + '> ' + o[2] + '</label>').join('') + '</fieldset>' +
+    (isBari() ? '<fieldset class="pfl"><legend class="f">Marca si aplica</legend>' + [['p-bari', 'bari', 'Cirugía bariátrica'], ['p-sarco', 'sarco', 'Sarcopenia'], ['p-hombro', 'hombro', 'Lesión de hombro']].map(o => '<label class="sck"><input type="checkbox" id="' + o[0] + '"' + (p[o[1]] ? ' checked' : '') + '> ' + o[2] + '</label>').join('') + '</fieldset>' : '') +
     '<button class="btn pri big" style="margin-top:12px" type="submit">' + (compact ? 'Calcular mis metas' : 'Guardar perfil y recalcular') + '</button></form>';
 }
 // ---- coach vivo: revisión automática ----
@@ -1352,7 +1394,7 @@ function nextEvent(within = 14) {
 }
 const evDays = e => { const out = []; for (let d = kdate(e.start); d <= kdate(e.end); d.setDate(d.getDate() + 1)) out.push(dkey(d)); return out; };
 let planBBusy = false;
-const PLANB_SYS = 'Eres el nutriólogo y coach de BariPower Tracker. {{USUARIO}} Tendrá un evento de trabajo de varios días en el que NO entrenará y casi no podrá controlar la dieta (comidas de grupo, banquetes, buffet, posible alcohol). Arma un Plan B realista para que no pierda músculo ni recupere grasa: prioriza llegar a su proteína con lo que haya y con lo que pueda llevar, evitar azúcares líquidos y postres{{DUMP}}, moderar alcohol, porciones que le quepan, caminar lo que pueda, dormir y volver al plan sin compensar con ayunos.\n' +
+const PLANB_SYS = 'Eres el nutriólogo y coach de BariPower Tracker. {{USUARIO}} Tendrá un evento{{TRABAJO}} de varios días en el que NO entrenará y casi no podrá controlar la dieta (comidas de grupo, banquetes, buffet, posible alcohol). Arma un Plan B realista para que no pierda músculo ni recupere grasa: prioriza llegar a su proteína con lo que haya y con lo que pueda llevar, evitar azúcares líquidos y postres{{DUMP}}, moderar alcohol, porciones que le quepan, caminar lo que pueda, dormir y volver al plan sin compensar con ayunos.\n' +
   'Responde SOLO con JSON válido: {"resumen":string,"metas":{"proteina_minima_g":number,"kcal_aprox":number,"agua_ml":number},"empacar":[string],"reglas":[string] (máximo 6, cortas y concretas),"dias":[{"fecha":"AAAA-MM-DD","checklist":[string] (4–6 acciones con gramos u horarios)}],"regreso":[string] (qué hacer el primer día de vuelta)}. Español de México, directo.';
 async function makePlanB(id) {
   const e = S.events.find(x => x.id === id); if (!e || planBBusy) return;
@@ -1433,19 +1475,18 @@ function renderHoy() {
   const glassN = Math.max(1, Math.round((g.water || 2000) / S.settings.glass)), glassOn = Math.min(glassN, Math.floor(t.water / S.settings.glass));
   const wk = S.workouts.filter(w => w.date === dkey());
   const foods = d.foods.slice().sort((a, b) => b.t - a.t);
-  const cT = calcTargets(), noGoal = !g.prot;
+  const noGoal = !g.prot;
   $('#v-hoy').innerHTML =
   (!S.profile ? '<div class="card"><h2>Tu perfil</h2><p class="small mute" style="margin-top:-4px">Tus metas de proteína, calorías y agua se calculan con tu peso, talla, edad y objetivo.</p>' + profileForm(true) + '</div>' : '') +
-  dayPick() + gdlAskCard() + planBCard() + coachCard() + kcalOver() +
+  dayPick() + gdlAskCard() + planBCard() + coachCard() +
   '<div class="card hero">' +
     '<div class="top2"><div><div class="lbl">Proteína de ' + dayWord() + '</div><div class="big">' + fmt(t.prot) + '<small>' + (noGoal ? 'g' : 'de ' + fmt(g.prot) + ' g') + '</small></div></div><div class="pct' + (pp >= 100 ? ' done' : '') + '">' + (noGoal ? '' : Math.round(pp) + '%') + '</div></div>' +
     barbell(pp) +
-    (noGoal ? '<div class="small mute">Meta pendiente: completa tu perfil.</div>' : '<div class="small" style="' + (left > 0 ? 'color:var(--mute)' : 'color:var(--ok);font-weight:700') + '">' + (left > 0 ? 'Cada disco es 10% de tu meta. Faltan ' + fmt(left) + ' g' + (cT ? ', unas ' + Math.max(1, Math.ceil(left / cT.perMeal)) + ' tomas de ~' + cT.perMeal + ' g (0.4 g/kg por toma).' : '.') : 'Barra cargada: meta de proteína cumplida.') + '</div>' +
+    (noGoal ? '<div class="small mute">Meta pendiente: completa tu perfil.</div>' : '<div class="small" style="' + (left > 0 ? 'color:var(--mute)' : 'color:var(--ok);font-weight:700') + '">' + (left > 0 ? 'Faltan ' + fmt(left) + ' g.' : 'Meta de proteína cumplida.') + '</div>' +
       '<div class="small mute" style="margin-top:4px">' + ({calc: 'Meta calculada: ', claude: 'Meta ajustada por Claude: ', manual: 'Meta fijada a mano.', nutri: ''}[S.settings.goalSrc] || '') + (S.settings.goalSrc === 'manual' ? '' : esc(S.settings.goalWhy || '')) + '</div>') +
     mbar(isNutri() ? 'Calorías (máximo)' : 'Calorías', t.kcal, g.kcal, 'var(--kcal)', 'kcal', isNutri()) + mbar('Carbohidratos', t.carb, g.carb, 'var(--carb)', 'g') + mbar('Grasas', t.fat, g.fat, 'var(--fat)', 'g') +
     '<button class="btn full" style="margin-top:12px" data-act="tab" data-tab="mac">Ver hoja de macros</button>' +
   '</div>' +
-  (t.sugar > S.settings.thr.sugarMax ? '<div class="card"><div class="alert warn" style="margin:0">Azúcar acumulada hoy: ' + fmt(t.sugar) + ' g.</div></div>' : '') +
   changesCard() +
   (menuPlan().ok ? '<div class="card"><div class="row between"><h3>Menú de hoy</h3><button class="btn sm" data-act="nut-menu">Ver menú</button></div><div class="mot" style="margin:0 0 10px">' + esc(fraseDia('diet')) + '</div>' + menuQuick() + (nextMeal() ? '<div class="nxm"><div class="small mute">Sigue: <b style="color:var(--ink)">' + nextMeal().n + '. ' + esc(nextMeal().name) + '</b></div>' + mealActs(nextMeal()) + '</div>' : '') + '</div>' : '') +
   suppTodayCard() +
@@ -1489,7 +1530,7 @@ function macStatus(m, val, goal, pace) {
 }
 let closeBusy = false;
 function closeSys() {
-  return 'Eres el nutriólogo deportivo de BariPower Tracker. {{USUARIO}} Te paso lo que le falta para cerrar sus macros de hoy. Propón 2 o 3 opciones concretas para completar el día, priorizando la proteína, con gramos de cada alimento y porciones que le quepan (máximo unos 300 g de comida por toma).\n' +
+  return 'Eres el nutriólogo deportivo de BariPower Tracker. {{USUARIO}} Te paso lo que le falta para cerrar sus macros de hoy. Propón 2 o 3 opciones concretas para completar el día, priorizando la proteína, con gramos de cada alimento' + (isBari() ? ' y porciones que le quepan (máximo unos 300 g de comida por toma)' : '') + '.\n' +
   'Usa de preferencia sus productos guardados y este CATÁLOGO (id USDA, nombre, por 100 g: kcal / proteína / carbohidratos / grasa):\n' +
   CUR.filter(c => c.tex).map(c => c.id + ' ' + c.es + ': ' + c.n[0] + ' / ' + c.n[1] + ' / ' + c.n[2] + ' / ' + c.n[3]).join('\n') + '\n' +
   'Responde SOLO con JSON válido: {"opciones":[{"titulo":string,"cuando":string,"alimentos":[{"nombre":string,"gramos":number,"ndb":number|null,"producto_id":string|null}]}],"nota":string}. Usa ndb del catálogo o producto_id de sus productos; si no aplica ninguno, ambos null y el nombre claro.';
@@ -1696,7 +1737,7 @@ async function suppAnalyze() {
     const d = blankSupp();
     Object.assign(d, {name: j.nombre || '', brand: j.marca || '', form: SUPP_FORMS.some(f => f[0] === j.forma) ? j.forma : 'otro', porcion: j.porcion || '', kcal: nn(j.calorias) ?? '', prot: nn(j.proteina_g) ?? '', carb: nn(j.carbohidratos_g) ?? '', sugar: nn(j.azucares_g) ?? '', fat: nn(j.grasas_g) ?? '', caf: nn(j.cafeina_mg) ?? '',
       act: Array.isArray(j.activos) ? j.activos.filter(a => a && a.nombre).map(a => ({n: String(a.nombre), v: nn(a.cantidad), u: a.unidad || ''})) : [], stock: nn(j.porciones_envase) ?? '', uso: j.modo_uso || '', warn: Array.isArray(j.advertencias) ? j.advertencias.map(String) : []});
-    d.scoop = num(d.prot) >= 15 && d.form === 'polvo' && !S.supps.some(s => s.scoop && s.active);
+    d.scoop = isBari() && num(d.prot) >= 15 && d.form === 'polvo' && !S.supps.some(s => s.scoop && s.active);
     sup.draft = d; sup.editId = null;
   } catch (e) { sup.err = aiErr(e); }
   sup.busy = false; renderNut();
@@ -1737,7 +1778,7 @@ function suppForm() {
     '<div class="small mute" style="margin:12px 0 4px">Cómo lo tomas</div><div class="grid2">' + f('sp-dose', 'Porciones por toma', d.dose || 1) + f('sp-stock', 'Porciones que te quedan', d.stock, 'Opcional') + '</div>' +
     '<label class="f" style="margin-top:10px">Cuándo</label><div class="swhen">' + SUPP_WHEN.map(o => '<button type="button" data-act="s-when" data-v="' + o[0] + '" aria-pressed="' + d.when.includes(o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
     '<label class="f" style="margin-top:10px" for="sp-days">Qué días</label><select id="sp-days">' + SUPP_DAYS.map(o => '<option value="' + o[0] + '"' + (d.days === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
-    '<label class="sck" style="margin-top:12px"><input type="checkbox" id="sp-scoop"' + (d.scoop ? ' checked' : '') + '> Es la proteína de mi menú: el menú usa sus datos y cada scoop que registres se descuenta del bote.</label>' +
+    (isBari() ? '<label class="sck" style="margin-top:12px"><input type="checkbox" id="sp-scoop"' + (d.scoop ? ' checked' : '') + '> Es la proteína de mi menú: el menú usa sus datos y cada scoop que registres se descuenta del bote.</label>' : '') +
     (d.uso ? '<div class="small mute" style="margin-top:10px">Modo de uso de la etiqueta: ' + esc(d.uso) + '</div>' : '') +
     (d.warn && d.warn.length ? '<div class="alert warn" style="margin-top:8px">' + d.warn.map(esc).join('<br>') + '</div>' : '') +
     '<div class="grid2" style="margin-top:14px"><button class="btn" data-act="s-cancel">Cancelar</button><button class="btn pri" data-act="s-save">Guardar</button></div>' +
@@ -1765,7 +1806,7 @@ function suppCard(s) {
   const t = takenN(s.id);
   return '<div class="supc' + (s.active ? '' : ' off') + '"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b>' + esc(s.name) + '</b>' + (s.brand ? '<div class="small mute">' + esc(s.brand) + '</div>' : '') + '</div>' +
     (s.active && !s.scoop ? '<button class="btn sm' + (t ? '' : ' pri') + '" data-act="s-take" data-id="' + s.id + '">' + (t ? 'Tomado' + (t > 1 ? ' ×' + t : '') : 'Tomar') + '</button>' : '') + '</div>' +
-    '<div class="small" style="margin-top:4px">' + esc(suppDose(s)) + '. ' + esc(suppWhen(s)) + '. ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1] + '.' + (s.scoop ? ' Se registra con tu menú' + (nTomas() ? ': ' + tomaTxt() : '') + '.' : '') + '</div>' +
+    '<div class="small" style="margin-top:4px">' + esc(suppDose(s)) + '. ' + esc(suppWhen(s)) + '. ' + (SUPP_DAYS.find(x => x[0] === s.days) || [0, ''])[1] + '.' + '' + '</div>' +
     ((num(s.prot) || num(s.kcal) || s.caf) ? '<div class="small mute">Por porción: ' + [num(s.prot) ? fmt(s.prot) + ' g proteína' : '', num(s.kcal) ? fmt(s.kcal) + ' kcal' : '', s.caf ? fmt(s.caf) + ' mg cafeína' : ''].filter(Boolean).join(', ') + '.</div>' : '') +
     (s.act && s.act.length ? '<div class="stags">' + s.act.map(a => '<span class="tag">' + esc(a.n) + (a.v != null ? ' ' + fmt(a.v) + (a.u ? ' ' + esc(a.u) : '') : '') + '</span>').join('') + '</div>' : '') +
     (s.stock != null ? '<div class="small ' + (lowStock(s) ? 'warnt' : 'mute') + '" style="margin-top:6px">' + stockTxt(s) + (lowStock(s) ? '. Toca comprar.' : '.') + '</div>' : '') +
@@ -1802,7 +1843,7 @@ function scanToSupp() {
   const r = scan.res; if (!r) return;
   const d = blankSupp();
   Object.assign(d, {name: r.name, porcion: r.porcion || '', kcal: r.kcal ?? '', prot: r.prot ?? '', carb: r.carb ?? '', sugar: (r.sugar !== null ? r.sugar : r.sugarTotal) ?? '', fat: r.fat ?? '', caf: r.caf ?? '', act: (r.stim || []).map(x => ({n: x, v: null, u: ''}))});
-  d.scoop = num(d.prot) >= 15 && !S.supps.some(s => s.scoop && s.active);
+  d.scoop = isBari() && num(d.prot) >= 15 && !S.supps.some(s => s.scoop && s.active);
   sup.draft = d; sup.editId = null; S.nutTab = 'supp'; save(); renderNut(); window.scrollTo(0, 0);
 }
 function suppCtxLine() {
@@ -1976,7 +2017,8 @@ function spSettings() {
 }
 function renderNut() {
   const mode = aiMode(), T = S.nutTab;
-  let h = subnav('nutTab', [['menu', 'Menú'], ['desc', '¿Qué comí?'], ['scan', 'Etiqueta'], ['find', 'Buscar'], ['man', 'Manual'], ['supp', 'Suplementos'], ['rec', 'Recetas']], 4);
+  if (!isBari() && S.nutTab === 'rec') S.nutTab = 'menu';
+  let h = subnav('nutTab', [['menu', 'Menú'], ['desc', '¿Qué comí?'], ['scan', 'Etiqueta'], ['find', 'Buscar'], ['man', 'Manual'], ['supp', 'Suplementos']].concat(isBari() ? [['rec', 'Recetas']] : []), 4);
   h += dayPick();
   if (T === 'menu' || T === 'desc') h += tripGuideCard();
   if (T === 'rec') h += recipesHTML();
@@ -2016,7 +2058,7 @@ function renderNut() {
         '<div class="small mute" style="margin-bottom:6px">Porciones a registrar</div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + [0.5, 1, 1.5, 2].map(x => '<button data-act="mult" data-v="' + x + '" aria-pressed="' + (x === m) + '">' + (x === 0.5 ? '½' : x === 1.5 ? '1½' : x) + '</button>').join('') + '</div>' +
         alertsHTML(al) + (r.nota ? '<div class="alert info">' + esc(r.nota) + '</div>' : '') +
         '<button class="btn pri big" style="margin-top:12px" data-act="scan-add">Sumar al registro de hoy</button>' +
-        '<div class="grid2" style="margin-top:8px"><button class="btn" data-act="scan-save">Guardar en Mis productos</button>' + (r.tipo === 'suplemento' && r.prot ? '<button class="btn ghost" data-act="scan-scoop">Usar como mi scoop</button>' : '<span></span>') + '</div>' + (r.tipo === 'suplemento' ? '<button class="btn full" style="margin-top:8px" data-act="scan-supp">Guardar en Suplementos</button>' : '') + '</div>';
+        '<div class="grid2" style="margin-top:8px"><button class="btn" data-act="scan-save">Guardar en Mis productos</button>' + (isBari() && r.tipo === 'suplemento' && r.prot ? '<button class="btn ghost" data-act="scan-scoop">Usar como mi scoop</button>' : '<span></span>') + '</div>' + (r.tipo === 'suplemento' ? '<button class="btn full" style="margin-top:8px" data-act="scan-supp">Guardar en Suplementos</button>' : '') + '</div>';
     }
   } else if (T === 'menu') {
   } else if (T === 'supp') {
@@ -2024,10 +2066,10 @@ function renderNut() {
   } else if (T === 'find') {
     const sc = S.settings.scoop, lean = LEAN_IDS.map(([k, id]) => [k, food(id)]), ln = (lean.find(x => x[0] === S.settings.lean) || lean[0])[1];
     h += '<div class="card"><h2>Mis productos</h2>' + (S.products.length ? '<ul class="res-l" style="margin-top:0">' + S.products.slice().reverse().map(prodRow).join('') + '</ul>' : '<div class="empty">Aquí aparecen las etiquetas y comidas que guardes, para registrarlas con un toque.</div>') + '</div>' +
-      '<div class="card"><h2>Porciones rápidas</h2><div class="chips">' + lean.map(([k, f]) => '<button data-act="lean" data-v="' + k + '" aria-pressed="' + (k === S.settings.lean) + '">' + esc(f.es) + '</button>').join('') + '</div>' +
+      (isBari() ? '<div class="card"><h2>Porciones rápidas</h2><div class="chips">' + lean.map(([k, f]) => '<button data-act="lean" data-v="' + k + '" aria-pressed="' + (k === S.settings.lean) + '">' + esc(f.es) + '</button>').join('') + '</div>' +
       '<div class="quick">' + [30, 60, 90, 120].map(gr => '<button class="btn" data-act="lean-add" data-g="' + gr + '"><b>' + gr + ' g</b><span>' + fmt(ln.prot * gr / 100) + ' g prot</span></button>').join('') + '</div>' +
       '<div class="grid2" style="margin-top:8px"><button class="btn" data-act="scoop" data-v="1"><span><b class="num" style="font-size:20px">1 scoop</b><br><span class="small mute">' + fmt(sc.prot) + ' g prot, ' + fmt(sc.kcal) + ' kcal</span></span></button><button class="btn" data-act="scoop" data-v="0.5"><span><b class="num" style="font-size:20px">½ scoop</b><br><span class="small mute">' + fmt(sc.prot / 2) + ' g prot</span></span></button></div>' +
-      '<p class="small mute" style="margin:10px 0 0">Gramos del alimento ya cocido. El scoop usa los datos de tu etiqueta.</p></div>' +
+      '<p class="small mute" style="margin:10px 0 0">Gramos del alimento ya cocido. El scoop usa los datos de tu etiqueta.</p></div>' : '') +
       '<div class="card"><h2>Buscar alimento</h2><input type="search" id="srch" placeholder="Ej. huevo, tortilla, salmón, turkey bacon" value="' + esc(srch.q) + '" autocomplete="off">' +
       '<div class="small mute" style="margin-top:6px">' + (DB ? 'Busca en español en el catálogo y en inglés en los ' + DB.size.toLocaleString('es-MX') + ' alimentos de USDA.' : (dbErr ? esc(dbErr) : 'Cargando la base USDA…')) + '</div>' +
       '<ul class="res-l" id="srch-res">' + srchList() + '</ul></div>';
@@ -2122,7 +2164,7 @@ function weekPlan(routines) {
     rt.ex.forEach(i => { const e = exById(i.exId); if (!e) return; seen.add(e.g); if (i.m === '37') v[e.g].blocks += t; else v[e.g].sets += (+i.sets || 0) * t; });
     seen.forEach(g => v[g].freq += t);
   });
-  if (S.block && !routines.some(rt => hasTraps(rt.ex))) { const f = Math.ceil(spw / 2); v['Trapecio'].freq += f; v['Trapecio'].blocks += 2 * f; }
+  if (isBari() && S.block && !routines.some(rt => hasTraps(rt.ex))) { const f = Math.ceil(spw / 2); v['Trapecio'].freq += f; v['Trapecio'].blocks += 2 * f; }
   return {spw, v};
 }
 // La rutina de hoy es la que tú pusiste para este día en "Mi semana"; si no pusiste ninguna, eliges al entrenar.
@@ -2192,7 +2234,7 @@ const parseKey = k => { const p = String(k).split('-').map(Number); return new D
 const wDay = w => w.date || dkey(new Date(w.start));
 // Semana del bloque; los días de viaje sin entrenar no cuentan (el bloque se alarga).
 function blockWeek() { const b = S.block; if (!b) return 1; const a = parseKey(b.start).getTime(), t = parseKey(dkey()).getTime(); return Math.floor(Math.max(0, Math.round((t - a) / DAYMS) - evOffDays(a, t)) / 7) + 1; }
-const isDeload = () => !!(S.block && S.block.deload && S.block.deload === mondayKey());
+const isDeload = () => !!(isBari() && S.block && S.block.deload && S.block.deload === mondayKey());
 const hasProg = it => it.mini ? it.mini.some(m => m.got != null) : (it.log || []).some(s => s.done);
 const nProg = it => it.mini ? it.mini.filter(m => m.got != null).length : (it.log || []).filter(s => s.done).length;
 const asPlan = it => it.mini || it.m === '37' ? {m: '37', tempo: it.tempo || '2-0-1', exId: it.exId, trans: it.trans} : {m: 'S', sets: it.log ? it.log.length : it.sets, reps: it.reps, rest: it.rest, tempo: it.tempo, exId: it.exId, trans: it.trans};
@@ -2210,7 +2252,7 @@ const isTraps = exId => { const e = exById(exId); return !!(e && e.g === 'Trapec
 const hasTraps = list => list.some(i => isTraps(i.exId));
 const trapsDone = day => S.workouts.some(w => wDay(w) === day && (w.ex || []).some(e => (isTraps(e.exId) || e.g === 'Trapecio') && ((e.mini && e.mini.some(m => num(m.got) > 0)) || (e.sets && e.sets.length))));
 function trapsDue(rt) { // un día sí y otro no: toca si ayer no hubo trapecio (y hoy aún no)
-  if (!rt || rt.id === 'mk' || rt.home || hasTraps(rt.ex)) return false;
+  if (!isBari() || !rt || rt.id === 'mk' || rt.home || hasTraps(rt.ex)) return false;
   const y = new Date(); y.setDate(y.getDate() - 1);
   return !trapsDone(dkey(y)) && !trapsDone(dkey());
 }
@@ -2277,7 +2319,7 @@ function ssApply(c, on) {
   return n;
 }
 function ssBtn(c) {
-  if (c.editId) return '';
+  if (c.editId || !isBari()) return '';
   const plain = 5 + c.ex.reduce((a, it) => a + itemMin(asPlan(it)), 0);
   const n = c.ssOn ? new Set(c.ex.filter(i => i.ss).map(i => i.ss)).size : ssPairs(c.ex.filter(i => !i.pri).concat(c.ex.filter(i => i.pri)).map(it => Object.assign(asPlan(it), {full: it.mini && it.mini.every(m => m.got != null)}))).filter(g => g.length === 2).length;
   const save = c.ssOn ? plain - sessLift(c) : plain - liftMin(c.ex.filter(i => !i.pri).concat(c.ex.filter(i => i.pri)).map(it => Object.assign(asPlan(it), {full: it.mini && it.mini.every(m => m.got != null)})), true);
@@ -2407,8 +2449,8 @@ function dayList(rt) {
   };
   const body = (on ? pairs : ord.map((x, k) => [k])).map(g => g.length === 2 ? '<div class="dss"><div class="dssh">Superserie: alterna los dos</div>' + g.map(k => row(ord[k])).join('') + '</div>' : row(ord[g[0]])).join('') + all.filter(i => i.skip).map(row).join('');
   return '<div class="small mute" style="margin-top:8px">Pesas ~' + Math.round(lift) + ' min' + (on ? ' con superseries' : '') + ' + cardio ' + cmin + ' min = ~' + Math.round(lift + cmin) + ' min</div>' +
-    '<button class="btn full ' + (on ? 'pri' : 'ghost') + '" style="margin-top:10px" data-act="d-ss" aria-pressed="' + on + '"' + (np ? '' : ' disabled') + '>' + (on ? 'Superseries activadas: quitar' : 'Superseries (gym vacío)') + '</button>' +
-    '<div class="small mute" style="margin-top:4px">' + (np ? (on ? pl(np) + ' de músculos que no compiten; ahorras ~' : 'Se arman ' + pl(np) + ' de músculos que no compiten; ahorras ~') + Math.round(plain - liftMin(ord, true)) + ' min.' : 'Hoy todo compite entre sí: no hay pares posibles.') + '</div>' +
+    (isBari() ? '<button class="btn full ' + (on ? 'pri' : 'ghost') + '" style="margin-top:10px" data-act="d-ss" aria-pressed="' + on + '"' + (np ? '' : ' disabled') + '>' + (on ? 'Superseries activadas: quitar' : 'Superseries (gym vacío)') + '</button>' +
+    '<div class="small mute" style="margin-top:4px">' + (np ? (on ? pl(np) + ' de músculos que no compiten; ahorras ~' : 'Se arman ' + pl(np) + ' de músculos que no compiten; ahorras ~') + Math.round(plain - liftMin(ord, true)) + ' min.' : 'Hoy todo compite entre sí: no hay pares posibles.') + '</div>' : '') +
     '<div class="dlist">' + body + (rt.cardio ? '<div class="dli"><div class="dtx"><b>Cardio: ' + esc(rt.cardio.type) + '</b><span>' + esc(rt.cardio.min) + ' min, libre; lo saltas dentro de la sesión.</span></div></div>' : '') + '</div>';
 }
 const dayRt = () => S.routines.find(r => r.id === selRt);
@@ -2493,7 +2535,7 @@ const curLoad = it => it.mini ? num(it.w37) : num(((it.log || []).find(s => !s.d
 
 // ---- bloques ----
 function blockCard() {
-  const b = S.block; if (!b) return '';
+  const b = S.block; if (!b || !isBari()) return '';
   const wk = blockWeek();
   if (wk > b.weeks) return '<div class="card blkc"><h2>Bloque ' + b.n + ' terminado</h2><div class="small mute">Pasaron ' + b.weeks + ' semanas. Se quedan los básicos y se rotan los complementarios.</div><button class="btn pri big" style="margin-top:10px" data-act="blk-prop">Ver propuesta del bloque ' + (b.n + 1) + '</button></div>';
   const dl = isDeload();
@@ -2599,8 +2641,8 @@ async function aiSubs(exId, ctx, ref) {
   const system = 'Eres entrenador de fuerza e hipertrofia basado en evidencia. Propones sustitutos reales de un ejercicio de gimnasio: mismo músculo principal y estímulo igual o mejor. Prefieres ejercicios estables que permitan acercarse al fallo con seguridad. Respondes solo con JSON válido, sin texto extra.';
   const msg = 'Ejercicio a sustituir: ' + e.name + ' (grupo ' + e.g + ', equipo ' + e.eq + ', movimiento ' + (pat || 'sin clasificar') + ').\n' +
     'Persona: ' + (p.age ? p.age + ' años, ' : '') + (p.sex === 'M' ? 'mujer, ' : p.sex === 'H' ? 'hombre, ' : '') + (num(p.kg) ? num(p.kg) + ' kg, ' : '') + 'objetivo: ' + (GOAL_TXT[p.goal] || 'ganar músculo') + '. ' + userFlagsTxt() + '\n' +
-    'Método: 3/7 (mini-series de 3, 4, 5, 6 y 7 reps con 15 s de pausa, tempo 2-0-1). Si un sustituto no sirve bien para 3/7, márcalo con s37 false.\n' +
-    'Nunca propongas (no los hace o no hay en su gimnasio): ' + ((S.excluded || []).map(id => (exById(id) || {}).name).filter(Boolean).join(', ') || 'nada') + '. ' + (p.where === 'casa' ? 'Entrena en casa sin equipo: solo su peso corporal, una silla, la cama y una elíptica; propón solo ejercicios que se puedan hacer así.' : 'Su gimnasio no tiene banco predicador, máquina de curl martillo ni máquina de pullover.') + '\n' +
+    (isBari() ? 'Método: 3/7 (mini-series de 3, 4, 5, 6 y 7 reps con 15 s de pausa, tempo 2-0-1). Si un sustituto no sirve bien para 3/7, márcalo con s37 false.\n' : 'Método: series de 6 a 15 repeticiones cerca del fallo.\n') +
+    'Nunca propongas (no los hace o no hay en su gimnasio): ' + ((S.excluded || []).map(id => (exById(id) || {}).name).filter(Boolean).join(', ') || 'nada') + '. ' + (p.where === 'casa' ? 'Entrena en casa sin equipo: solo su peso corporal, una silla, la cama y una elíptica; propón solo ejercicios que se puedan hacer así.' : isBari() ? 'Su gimnasio no tiene banco predicador, máquina de curl martillo ni máquina de pullover.' : '') + '\n' +
     'Ya están en su sesión de hoy (no los repitas): ' + inList.join(', ') + '.\n' +
     (prev.length ? 'Ya le sugeriste: ' + prev.join(', ') + '. Da opciones distintas.\n' : '') +
     'Base de ejercicios de la app (id | nombre | grupo | equipo | movimiento):\n' + base + '\n\n' +
@@ -2751,6 +2793,7 @@ function evGuide(e) {
   return e.guide;
 }
 function tripGuideCard() {
+  if (!isBari()) return '';
   const today = dkey(), on = eventOn(today), e = on || eventOn(addDays(today, 1));
   if (!e || e.train) return '';
   const k = on ? today : e.start, g = evGuide(e), d = g.days[k] || {}, ck = e.checks || {}, days = evDays(e);
@@ -2771,7 +2814,7 @@ function tripGuideCard() {
 }
 // Propuesta única: viaje a Guadalajara del 16 al 19 de diciembre de 2026 (si no había un evento en esas fechas).
 function gdlAskCard() {
-  if (S.gdlAsked || dkey() > '2026-12-19' || (S.events || []).some(e => e.start <= '2026-12-19' && e.end >= '2026-12-16')) return '';
+  if (!isBari() || S.gdlAsked || dkey() > '2026-12-19' || (S.events || []).some(e => e.start <= '2026-12-19' && e.end >= '2026-12-16')) return '';
   return '<div class="card planb"><h3>¿Agrego tu viaje a Guadalajara?</h3><div class="small mute">Del miércoles 16 al sábado 19 de diciembre, sin gimnasio y con guía de comidas por día.</div><div class="grid2" style="margin-top:10px"><button class="btn pri" data-act="gdl-add">Agregar</button><button class="btn ghost" data-act="gdl-no">No es mío</button></div></div>';
 }
 function evOffLine() {
@@ -2843,13 +2886,14 @@ function userDesc() {
 }
 function trainDesc() {
   if ((S.profile || {}).where === 'casa') return 'Entrena en casa con su peso corporal (calistenia) y una elíptica, 6 días por semana en una secuencia que se recorre si falta un día: 10 min de calentamiento, unos 60 min intensos y 15 min de estiramientos. Progresa con más repeticiones y variantes más difíciles.';
+  if (!isBari()) return 'Entrena en gimnasio en una secuencia de rutinas de torso y pierna que se recorre si falta un día (' + (seqOn() ? seqText() : 'por grupos musculares') + '), con series de 6 a 15 repeticiones cerca del fallo y 2 min entre ejercicios.';
   return 'Entrena en gimnasio en una secuencia de rutinas que se recorre si falta un día (' + (seqOn() ? seqText() : 'por grupos musculares') + '), con sistema 3/7 en casi todos los ejercicios (≈70% de 1RM; mini-series de 3, 4, 5, 6 y 7 reps con 15 s de pausa; 150 s y se repite la ronda), sesiones de 80 a 90 min de pesas (tope 120 con cardio) y cardio libre al final.';
 }
 function fillUser(t) {
   const b = isBari();
   return String(t).split('{{USUARIO}}').join(userDesc()).split('{{ENTRENO}}').join(trainDesc())
     .split('{{QUIEN}}').join(b ? 'un paciente post cirugía bariátrica' : 'una persona que entrena para mejorar su composición corporal')
-    .split('{{ABS}}').join(b ? 'absorción después de cirugía bariátrica, ' : '').split('{{DUMP}}').join(b ? ' (dumping)' : '');
+    .split('{{ABS}}').join(b ? 'absorción después de cirugía bariátrica, ' : '').split('{{DUMP}}').join(b ? ' (dumping)' : '').split('{{TRABAJO}}').join(b ? ' de trabajo' : '');
 }
 // Ejercicios con peso corporal
 const isBW = id => { const e = exById(id); return !!(e && e.eq === 'Peso corporal'); };
@@ -2884,7 +2928,7 @@ function homeStretch(c) {
 function loadPlan(where) {
   S.routinesPrev = clone(S.routines || []);
   if (where === 'casa') { S.routines = clone(HOME_RT); S.seq = {list: HOME_SEQ.slice(), pos: 0, since: dkey()}; }
-  else { S.routines = clone(DEF_RT); S.seq = Object.assign({list: DEF_SEQ.slice()}, seqFromLast(DEF_SEQ, S.workouts)); }
+  else { const RT = isBari() ? DEF_RT : STD_RT, SQ = isBari() ? DEF_SEQ : STD_SEQ; S.routines = clone(RT); S.seq = Object.assign({list: SQ.slice()}, seqFromLast(SQ, S.workouts)); }
   selRt = null; S.block = newBlock(); S.makeup = [];
 }
 async function homeAct(a) {
@@ -2914,11 +2958,6 @@ function dayPick() {
     (on ? '<div class="alert warn" style="margin:0 12px 10px">Estás anotando en <b>ayer</b>. Al terminar toca Hoy; regresa solo en 30 minutos.</div>' : '');
 }
 function nutriWhy(g) { return 'Indicadas por tu nutriólogo: máximo ' + fmt(g.kcal) + ' kcal al día y ' + fmt(g.prot) + ' g de proteína. Grasa ' + fmt(g.fat) + ' g y carbohidratos ' + fmt(g.carb) + ' g con el resto de las calorías.'; }
-function kcalOver() {
-  if (!isNutri()) return '';
-  const t = totals(), g = S.settings.goals, d = Math.round(num(t.kcal) - num(g.kcal));
-  return d > 0 ? '<div class="card"><div class="alert bad" style="margin:0">Pasaste tu máximo de ' + fmt(g.kcal) + ' kcal ' + (dayWord() === 'hoy' ? 'de hoy' : 'de ayer') + ' por ' + d + ' kcal.</div></div>' : '';
-}
 async function v16Act(a) {
   if (a === 'vk-hoy') { VIEWK = null; render(); return true; }
   if (a === 'vk-ayer') { VIEWK = addDays(dkey(), -1); VIEWT = Date.now(); render(); window.scrollTo(0, 0); return true; }
@@ -3069,7 +3108,7 @@ function warmCard() {
   const c = S.cur, first = c.ex[0]; if (!first || c.editId) return '';
   const u = first.u || unitOf(first.exId), load = first.mini ? num(first.w37) : num((first.log.find(x => num(x.w)) || {}).w), done = c.wu.every(Boolean);
   return '<div class="card warm' + (done ? ' ok' : '') + '"><div class="row between"><h3>Calentamiento</h3>' + (done ? '<span class="tag okv">Hecho</span>' : '') + '</div>' +
-    '<div class="small mute">Antes de la primera serie de <b>' + esc(first.name) + '</b>: 2 series de 6 reps con 40% y 80% de tu carga de trabajo, 1 min entre ellas. No cuentan como series del 3/7.</div>' +
+    '<div class="small mute">Antes de la primera serie de <b>' + esc(first.name) + '</b>: 2 series de 6 reps con 40% y 80% de tu carga de trabajo, 1 min entre ellas. ' + (first.mini ? 'No cuentan como series del 3/7.' : 'No cuentan como series de trabajo.') + '</div>' +
     (c.t0 ? '' : '<button class="btn pri big" style="margin-top:10px" data-act="warm-start">Iniciar calentamiento y reloj total</button>') +
     '<div class="wsets">' + WARM.map((p, i) => '<button class="wset' + (c.wu[i] ? ' ok' : '') + '" data-act="warm-set" data-i="' + i + '" aria-pressed="' + !!c.wu[i] + '"><b>' + (load ? wTxt(roundU(load * p[0], u), u) : Math.round(p[0] * 100) + '%') + '</b><span>× ' + p[1] + ' reps</span></button>').join('') + '</div>' +
     (load ? '' : '<div class="small mute" style="margin-top:6px">Anota la carga de ' + esc(first.name) + ' y aquí salen los pesos exactos.</div>') + '</div>';
@@ -3087,14 +3126,14 @@ function cardioCard() {
 }
 function renderEx() {
   const c = S.cur;
-  const rest = '<div class="rest">' + (c ? '<div class="stot"><span class="tclock" id="totclock">0:00:00</span><span id="totsub"></span></div>' : '') + '<div class="in"><div class="clock" id="restclock">00:00</div><div class="qs">' + [[15, '15s'], [90, '90s'], [150, '2:30'], [240, '4m']].map(x => '<button data-act="rest" data-s="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' +
+  const rest = '<div class="rest">' + (c ? '<div class="stot"><span class="tclock" id="totclock">0:00:00</span><span id="totsub"></span></div>' : '') + '<div class="in"><div class="clock" id="restclock">00:00</div><div class="qs">' + (isBari() ? [[15, '15s'], [90, '90s'], [150, '2:30'], [240, '4m']] : [[60, '1m'], [90, '90s'], [120, '2m'], [180, '3m']]).map(x => '<button data-act="rest" data-s="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' +
     '<div class="sub"><span id="restsub"></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="rest-add">+15s</button><button class="btn sm" data-act="rest-stop">Parar</button></span></div></div>';
   if (c) {
     const lift = sessLift(c);
     $('#v-ex').innerHTML = rest +
-      '<div class="card"><h2 style="margin:0">' + esc(c.name) + '</h2>' + (c.msg && !c.editId ? '<div class="mot">' + esc(c.msg) + '</div>' : '') + '<div class="small mute">' + (c.editId ? 'Editando una sesión guardada' : (c.t0 ? 'Reloj desde las ' + hhmm(c.t0) + '. ' : '') + (c.home ? 'Ejercicios ~' + Math.round(lift) + ' min con 1 min entre ejercicios + elíptica ' + fmt(c.cardio.min) + ' min.' : 'Pesas ~' + Math.round(lift) + ' min' + (c.ssOn ? ' con superseries' : ' con 4 min entre ejercicios') + ' + cardio ' + fmt(c.cardio.min) + ' min.')) + '</div>' +
+      '<div class="card"><h2 style="margin:0">' + esc(c.name) + '</h2>' + (c.msg && !c.editId ? '<div class="mot">' + esc(c.msg) + '</div>' : '') + '<div class="small mute">' + (c.editId ? 'Editando una sesión guardada' : (c.t0 ? 'Reloj desde las ' + hhmm(c.t0) + '. ' : '') + (c.home ? 'Ejercicios ~' + Math.round(lift) + ' min con 1 min entre ejercicios + elíptica ' + fmt(c.cardio.min) + ' min.' : 'Pesas ~' + Math.round(lift) + ' min' + (c.ssOn ? ' con superseries' : c.ex.some(i => i.mini) ? ' con 4 min entre ejercicios' : '') + ' + cardio ' + fmt(c.cardio.min) + ' min.')) + '</div>' +
         '<div class="grid2" style="margin-top:12px">' + '<button class="btn" data-act="ex-add" style="grid-column:1 / -1">Agregar ejercicio</button>' + (c.home ? '' : ssBtn(c)) + '</div>' +
-        '<div class="alert info">' + (c.home ? 'Circuito con tu peso: técnica limpia, rango completo y sin rebotes. Si llegas al tope de reps en todas las series, la app te propone la variante más difícil.' : esc(PROTO37) + ' Rango completo, con énfasis en la posición estirada.') + '</div></div>' +
+        '<div class="alert info">' + (c.home ? 'Circuito con tu peso: técnica limpia, rango completo y sin rebotes. Si llegas al tope de reps en todas las series, la app te propone la variante más difícil.' : c.ex.some(i => i.mini) ? esc(PROTO37) + ' Rango completo, con énfasis en la posición estirada.' : 'Series de trabajo cerca del fallo (1 o 2 repeticiones en reserva), rango completo y el descanso indicado.') + '</div></div>' +
       spBar() + (c.home ? homeWarm(c) : warmCard()) + sessCards(c) + skippedCard(c) +
       (c.ex.length ? '' : '<div class="card empty">Sin ejercicios.</div>') + cardioCard() + (c.home ? homeStretch(c) : '') +
       '<div class="card"><button class="btn ok big" data-act="sess-finish">Terminar y guardar</button><button class="btn danger full" style="margin-top:8px" data-act="sess-discard">' + (c.editId ? 'Cancelar edición' : 'Descartar sesión') + '</button></div>';
@@ -3123,7 +3162,7 @@ function freqTable(routines, compact) {
   const {spw, v} = weekPlan(routines);
   return '<div class="small mute" style="margin:6px 0 8px">Con ' + fmt(spw) + ' sesiones por semana' + (planDays().length ? ' (tu secuencia)' : S.workouts.filter(w => w.start >= Date.now() - 28 * 864e5).length >= 4 ? ' (tu promedio de las últimas 4 semanas), con las rutinas en rotación' : ' (lo que pusiste en tu perfil), con las rutinas en rotación') + '. Meta: cada grupo al menos 2 veces por semana; hombro y trapecio, más.</div>' +
     GROUPS.filter(g => !compact || v[g].freq > 0 || g !== 'Abdomen').map(g => {
-      const x = v[g], pri = PRIORITY_GROUPS.includes(g), target = pri ? 3 : 2, cls = x.freq >= target ? 'ok' : x.freq >= 1.5 ? 'warn' : 'bad', w = Math.min(100, x.freq / 5 * 100);
+      const x = v[g], pri = isBari() && PRIORITY_GROUPS.includes(g), target = pri ? 3 : 2, cls = x.freq >= target ? 'ok' : x.freq >= 1.5 ? 'warn' : 'bad', w = Math.min(100, x.freq / 5 * 100);
       return '<div class="vrow ' + cls + '"><span>' + g + (pri ? ' ★' : '') + '</span><div class="t"><span style="width:' + w + '%"></span></div><b>' + fmt(x.freq) + '×/sem' + (x.blocks ? ', ' + fmt(x.blocks) + ' 3/7' : '') + (x.sets ? ', ' + fmt(x.sets) + ' series' : '') + '</b></div>';
     }).join('');
 }
@@ -3188,10 +3227,10 @@ function chgTitle(c) {
 }
 function paintAn(pending) { const el = $('#rt-an'); if (el) el.innerHTML = anHTML(pending); }
 const RT_SYS = () => 'Eres un entrenador de hipertrofia con base en evidencia y revisas en vivo la rutina que el usuario está editando. {{USUARIO}} {{ENTRENO}} Sesión de máximo ' + MAX_SESSION + ' min incluido el cardio.\n' +
-  'Criterios: tensión mecánica como estímulo principal (carga, cercanía al fallo, rango completo con énfasis en la posición estirada); cada grupo al menos 2 veces por semana (Schoenfeld et al. 2016), pero la estructura de rutinas la eligió el usuario: no propongas cambiarla por la frecuencia de pecho, espalda o pierna, que depende de cuántos días asista; compuestos y ejercicios más demandantes primero; variedad de ángulos para deltoide lateral y posterior y trapecio; nunca dos ejercicios del mismo patrón en la misma rutina (cada ejercicio de la base trae su patrón; agarre o equipo distinto con el mismo patrón no cuenta como variedad); respeta el tiempo.\n' +
-  'NO DISPONIBLE O NO LO HACE (nunca lo propongas): ' + (S.excluded || []).map(id => (exById(id) || {}).name).filter(Boolean).join(', ') + '. Su gimnasio no tiene banco predicador, máquina de curl martillo ni máquina de pullover.\n' +
+  'Criterios: tensión mecánica como estímulo principal (carga, cercanía al fallo, rango completo con énfasis en la posición estirada); cada grupo al menos 2 veces por semana (Schoenfeld et al. 2016), pero la estructura de rutinas la eligió el usuario: no propongas cambiarla por la frecuencia de pecho, espalda o pierna, que depende de cuántos días asista; compuestos y ejercicios más demandantes primero; ' + (isBari() ? 'variedad de ángulos para deltoide lateral y posterior y trapecio; ' : '') + 'nunca dos ejercicios del mismo patrón en la misma rutina (cada ejercicio de la base trae su patrón; agarre o equipo distinto con el mismo patrón no cuenta como variedad); respeta el tiempo.\n' +
+  'NO DISPONIBLE O NO LO HACE (nunca lo propongas): ' + (S.excluded || []).map(id => (exById(id) || {}).name).filter(Boolean).join(', ') + '.' + (isBari() ? ' Su gimnasio no tiene banco predicador, máquina de curl martillo ni máquina de pullover.' : '') + '\n' +
   'BASE (id | nombre | grupo | tipo | equipo | patrón: músculos principales):\n' + exdb().filter(e => !isExcluded(e.id)).map(e => { const pt = PAT[patOf(e.id)]; return e.id + ' | ' + e.name + ' | ' + e.g + ' | ' + (e.t === 'C' ? 'compuesto' : 'aislamiento') + ' | ' + e.eq + (pt ? ' | ' + pt.n + ': ' + pt.p.map(m => MUS[m]).join(', ') : ''); }).join('\n') + '\n' +
-  'Responde SOLO con JSON válido: {"veredicto":"funciona"|"ajustar","resumen":string (una o dos frases),"cambios":[{"tipo":"reemplazar"|"agregar"|"quitar"|"mover"|"metodo"|"cardio","posicion":number (1 = primer ejercicio de la lista actual),"a":number (solo mover),"exId":string (reemplazar/agregar),"prioritario":boolean (agregar),"m":"37"|"S" (metodo),"sets":number,"reps":string,"min":number (cardio),"razon":string (corta y concreta)}]}. Máximo 5 cambios, ordenados del más importante al menos importante. Si la rutina ya es óptima, veredicto "funciona" y cambios []. Nunca propongas cambios que rompan el máximo de tiempo.';
+  'Responde SOLO con JSON válido: {"veredicto":"funciona"|"ajustar","resumen":string (una o dos frases),"cambios":[{"tipo":"reemplazar"|"agregar"|"quitar"|"mover"|"metodo"|"cardio","posicion":number (1 = primer ejercicio de la lista actual),"a":number (solo mover),"exId":string (reemplazar/agregar),"prioritario":boolean (agregar),"m":' + (isBari() ? '"37"|"S"' : '"S"') + ' (metodo),"sets":number,"reps":string,"min":number (cardio),"razon":string (corta y concreta)}]}. Máximo 5 cambios, ordenados del más importante al menos importante. Si la rutina ya es óptima, veredicto "funciona" y cambios []. Nunca propongas cambios que rompan el máximo de tiempo.';
 function rtDesc(rt) { return rt.name + ' (pesas ~' + Math.round(rtLift(rt)) + ' min, cardio ' + (rt.cardio ? rt.cardio.min + ' min' : 'no') + ', total ~' + Math.round(rtTotal(rt)) + ' min): ' + rt.ex.map((i, k) => { const e = exById(i.exId); return (k + 1) + ') ' + i.exId + ' ' + (e ? e.name + ' [' + e.g + (PAT[patOf(i.exId)] ? ', ' + PAT[patOf(i.exId)].n.toLowerCase() : '') + ']' : '') + ' — ' + (i.m === '37' ? '3/7' : i.sets + '×' + i.reps + ', descanso ' + i.rest + ' s') + (i.pri ? ', prioritario' : ''); }).join('; '); }
 async function analyzeDraft() {
   if (!rtDraft || !aiMode()) return;
@@ -3222,7 +3261,7 @@ function applyChange(c) {
 function renderRtEditor() {
   const d = rtDraft, main = d.ex.map((it, i) => [it, i]).filter(x => !x[0].pri), pri = d.ex.map((it, i) => [it, i]).filter(x => x[0].pri);
   const row = ([it, i]) => { const e = exById(it.exId); return '<div class="tpl-ex" data-i="' + i + '"><div class="row" style="flex-wrap:nowrap"><span class="n">' + (i + 1) + '</span><button class="btn sm" style="flex:1;justify-content:flex-start;text-align:left" data-act="rt-pick" data-i="' + i + '">' + esc(e ? e.name : 'Elegir ejercicio') + (e ? '<span class="small mute" style="margin-left:6px">' + esc(e.g) + '</span>' : '') + '</button>' + (e ? infoBtn(it.exId, 'editor') : '') + '<button class="ib" data-act="rt-up" data-i="' + i + '" aria-label="Subir">↑</button><button class="ib" data-act="rt-rm" data-i="' + i + '" aria-label="Quitar">' + ICON.del + '</button></div>' +
-    '<div class="seg" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px"><button data-act="rt-m" data-i="' + i + '" data-v="37" aria-pressed="' + (it.m === '37') + '">3/7</button><button data-act="rt-m" data-i="' + i + '" data-v="S" aria-pressed="' + (it.m !== '37') + '">Series</button><button data-act="rt-pri" data-i="' + i + '" aria-pressed="' + !!it.pri + '">Prioritario</button></div>' +
+    '<div class="seg" style="grid-template-columns:' + (isBari() || it.m === '37' ? '1fr 1fr 1fr' : '1fr 1fr') + ';margin-top:8px">' + (isBari() || it.m === '37' ? '<button data-act="rt-m" data-i="' + i + '" data-v="37" aria-pressed="' + (it.m === '37') + '">3/7</button>' : '') + '<button data-act="rt-m" data-i="' + i + '" data-v="S" aria-pressed="' + (it.m !== '37') + '">Series</button><button data-act="rt-pri" data-i="' + i + '" aria-pressed="' + !!it.pri + '">Prioritario</button></div>' +
     (it.m === '37' ? '' : '<div class="grid3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><label class="f">Series</label><input type="number" inputmode="numeric" min="1" data-rt="sets" value="' + esc(it.sets) + '"></div><div><label class="f">Reps</label><input type="text" data-rt="reps" value="' + esc(it.reps) + '"></div><div><label class="f">Descanso s</label><input type="number" inputmode="numeric" min="0" data-rt="rest" value="' + esc(it.rest) + '"></div></div>') + '</div>'; };
   openModal('<h2>' + (d._new ? 'Nueva rutina' : 'Editar rutina') + '</h2><label class="f" for="rt-name">Nombre</label><input type="text" id="rt-name" data-rt="name" value="' + esc(d.name) + '">' +
     '<div class="anbox"><div class="row between"><h3>Análisis de Claude</h3></div><div id="rt-an">' + anHTML() + '</div></div>' +
@@ -3250,8 +3289,8 @@ function openPicker(i) {
     '<div class="acts"><button class="btn" data-act="pk-back">Volver</button></div>');
 }
 function pickInto(exId) {
-  const it = T37(exId), e = exById(exId);
-  if (e && PRIORITY_GROUPS.concat(['Antebrazo']).includes(e.g)) it.pri = true;
+  const it = isBari() ? T37(exId) : SD(exId, 3, '8-12', 90), e = exById(exId);
+  if (isBari() && e && PRIORITY_GROUPS.concat(['Antebrazo']).includes(e.g)) it.pri = true;
   if (pickFor >= 0 && rtDraft.ex[pickFor]) rtDraft.ex[pickFor] = Object.assign(rtDraft.ex[pickFor], {exId}); else rtDraft.ex.push(it);
   renderRtEditor(); scheduleAn();
 }
@@ -3284,7 +3323,7 @@ function exProgress() {
     '<div class="kpi"><div><b>' + (orm ? wTxt(orm, U) : '—') + '</b><span>' + (fixed ? '1RM fijado por ti' : (orm ? '1RM estimado' : '1RM sin dato')) + '</span></div><div><b>' + lastTxt + '</b><span>' + (is37 ? 'Carga del 3/7, última' : 'Carga más alta, última') + '</span></div><div><b>' + (is37 ? lastReps : hist.length) + '</b><span>' + (is37 ? 'Reps completadas, última' : 'Sesiones') + '</span></div></div>' +
     '<button class="btn sm full" style="margin-top:8px" data-act="orm-set">' + (fixed ? 'Cambiar 1RM fijado' : 'Fijar mi 1RM de este ejercicio') + '</button>' +
     '<div class="small mute" style="margin-top:10px">' + (is37 ? 'Carga del 3/7 por sesión. Estas series no van al fallo, así que no se usan para estimar el 1RM.' : '1RM estimado por sesión: fórmula de Epley con repeticiones + RIR.') + '</div><div class="fig" id="fig-e1"></div></div>' + progCard() +
-    '<div class="card"><h2>Esta semana</h2><div class="small mute" style="margin-bottom:8px">Series hechas por grupo muscular desde el lunes (un bloque 3/7 cuenta como 1). Cardio: ' + Math.round(cmin) + ' min.</div>' +
+    '<div class="card"><h2>Esta semana</h2><div class="small mute" style="margin-bottom:8px">Series hechas por grupo muscular desde el lunes' + (isBari() ? ' (un bloque 3/7 cuenta como 1)' : '') + '. Cardio: ' + Math.round(cmin) + ' min.</div>' +
     GROUPS.map(g => '<div class="vrow"><span>' + g + '</span><div class="t"><span style="width:' + (gv[g] / mx * 100) + '%"></span></div><b>' + gv[g] + '</b></div>').join('') + '</div>' +
     '<div class="card"><h2>Récords personales</h2><table class="prt"><thead><tr><th>Ejercicio</th><th class="r">Mejor marca</th><th class="r">1RM</th></tr></thead><tbody>' + prTable().map(p => '<tr><td>' + esc(p.n) + '<div class="small mute">' + sday(new Date(p.d)) + (p.is37 ? ', 3/7' : '') + '</div></td><td class="r">' + esc(p.txt) + '</td><td class="r"><b>' + (p.orm ? kg(p.orm) : '—') + '</b>' + (S.orm[nkey(p.n)] ? '<div class="small mute">fijado</div>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }
@@ -3393,10 +3432,10 @@ function renderCoach() {
         '<div class="grid2" style="margin-top:10px"><button class="btn pri" data-act="key-save">Guardar</button><button class="btn" data-act="key-test">Probar conexión</button></div><div id="k-msg"></div>' +
         '<p class="small mute">La key se guarda solo en este dispositivo y no va en los respaldos. Se crea en console.anthropic.com.</p></div></details></div>' +
       spSettings() +
-      '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' +
-      '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' +
+      (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
+      (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 17</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 18</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
