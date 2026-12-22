@@ -403,7 +403,7 @@ const TEXRANK = {liquido_claro:0, liquido_completo:1, blando:2, solido:3};
 const LEAN_IDS = [['pollo', 5064], ['tilapia', 15262], ['claras', 1124], ['atun', 15121]];
 const MODELS = [['claude-sonnet-5-5','Claude Sonnet 5.5 (recomendado)'],['claude-haiku-5-5','Claude Haiku 5.5 (rápido y barato)'],['claude-opus-5-5','Claude Opus 5.5 (máxima calidad)']];
 
-const GROUPS = ['Pecho', 'Espalda', 'Hombro', 'Trapecio', 'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Femoral', 'Glúteo', 'Pantorrilla', 'Abdomen'];
+const GROUPS = ['Pecho', 'Espalda', 'Hombro', 'Trapecio', 'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Femoral', 'Glúteo', 'Aductores', 'Pantorrilla', 'Abdomen'];
 const PRIORITY_GROUPS = ['Hombro', 'Trapecio'];
 // [id, nombre, grupo principal, tipo (C compuesto, A aislamiento), equipo, estable para 3/7]
 const EXDB_BASE = [
@@ -440,10 +440,10 @@ const EXDB_BASE = [
   ['pie_sentadilla', 'Sentadilla con barra', 'Cuádriceps', 'C', 'Barra', 0], ['pie_smith', 'Sentadilla en Smith', 'Cuádriceps', 'C', 'Smith', 1],
   ['pie_prensa', 'Prensa de pierna', 'Cuádriceps', 'C', 'Máquina', 1], ['pie_hack', 'Sentadilla hack', 'Cuádriceps', 'C', 'Máquina', 1],
   ['pie_bulgara', 'Sentadilla búlgara', 'Cuádriceps', 'C', 'Mancuernas', 0], ['pie_zancada', 'Zancadas con mancuernas', 'Cuádriceps', 'C', 'Mancuernas', 0],
-  ['pie_ext', 'Extensión de cuádriceps', 'Cuádriceps', 'A', 'Máquina', 1], ['fem_rumano', 'Peso muerto rumano con barra', 'Femoral', 'C', 'Barra', 0],
+  ['pie_ext', 'Extensión de cuádriceps', 'Cuádriceps', 'A', 'Máquina', 1], ['pie_ext_recl', 'Extensión de cuádriceps reclinado', 'Cuádriceps', 'A', 'Máquina', 1], ['fem_rumano', 'Peso muerto rumano con barra', 'Femoral', 'C', 'Barra', 0],
   ['fem_rumano_manc', 'Peso muerto rumano con mancuernas', 'Femoral', 'C', 'Mancuernas', 0],
   ['fem_acostado', 'Curl femoral acostado', 'Femoral', 'A', 'Máquina', 1], ['fem_sentado', 'Curl femoral sentado', 'Femoral', 'A', 'Máquina', 1],
-  ['glu_hip', 'Hip thrust', 'Glúteo', 'C', 'Barra', 1], ['glu_abd', 'Abducción de cadera en máquina', 'Glúteo', 'A', 'Máquina', 1],
+  ['glu_hip', 'Hip thrust', 'Glúteo', 'C', 'Barra', 1], ['glu_abd', 'Abducción de cadera en máquina', 'Glúteo', 'A', 'Máquina', 1], ['adu_maq', 'Aducción de cadera en máquina', 'Aductores', 'A', 'Máquina', 1],
   ['glu_patada', 'Patada de glúteo en polea', 'Glúteo', 'A', 'Polea', 1],
   ['pan_pie', 'Elevación de talones de pie', 'Pantorrilla', 'A', 'Máquina', 1], ['pan_sentado', 'Elevación de talones sentado', 'Pantorrilla', 'A', 'Máquina', 1],
   ['pan_prensa', 'Elevación de talones en prensa', 'Pantorrilla', 'A', 'Máquina', 1],
@@ -473,12 +473,18 @@ const P37 = exId => ({exId, m: '37', tempo: '2-0-1', pri: true});
 const B37 = exId => ({exId, m: '37', tempo: '2-0-1', base: true});
 // v13: 6 o 7 ejercicios por rutina (71–82 min de pesas). El trapecio (2 ejercicios) se agrega solo, un día sí y otro no: con trapecio ~93 min. B = básico (se queda todo el año); el resto rota cada bloque de 8 semanas.
 // El trapecio se agrega solo, un día sí y otro no.
+const RDL_S = () => ({exId: 'fem_rumano', m: 'S', sets: 3, reps: '8-10', rest: 150, tempo: '3-0-1', base: true});
+const LEG_V19 = {
+  pl: () => [B37('pie_prensa'), RDL_S(), B37('pie_ext_recl'), B37('pan_pie')],
+  pl2: () => [B37('pie_hack'), B37('fem_sentado'), B37('adu_maq'), B37('glu_abd'), B37('pan_prensa')]
+};
+const LEG_GROUPS = ['Cuádriceps', 'Femoral', 'Glúteo', 'Aductores', 'Pantorrilla'];
 const DEF_RT = [
   {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_z'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
   {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_cuerda'), T37('tri_overhead'), T37('hom_lat_polea')]},
-  {id: 'pl', name: 'Pierna 1', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: [B37('pie_prensa'), T37('pie_ext'), T37('fem_acostado'), T37('pan_pie'), T37('ant_polea'), T37('ant_ext')]},
+  {id: 'pl', name: 'Pierna 1', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: LEG_V19.pl().concat([T37('ant_polea'), T37('ant_ext')])},
   {id: 'sup', name: 'Superior completo', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_polea'), T37('tri_maq')]},
-  {id: 'pl2', name: 'Pierna 2', cardio: {min: 20, type: 'Bicicleta', mode: 'cont'}, ex: [B37('pie_hack'), T37('fem_sentado'), T37('glu_abd'), T37('pan_sentado'), T37('ant_flex'), T37('ant_ext')]}
+  {id: 'pl2', name: 'Pierna 2', cardio: {min: 20, type: 'Bicicleta', mode: 'cont'}, ex: LEG_V19.pl2().concat([T37('ant_flex'), T37('ant_ext')])}
 ];
 // v13: secuencia de 7 pasos que avanza al entrenar (no va por día de la semana). Cada grupo descansa 3 o 4 días antes de repetirse.
 const DEF_SEQ = ['eb', 'pt', 'rest', 'pl', 'sup', 'rest', 'pl2'];
@@ -540,6 +546,8 @@ const PAT = {
   legcurl_s: {n: 'Flexión de rodilla sentado', p: ['femoral'], s: ['pantorrilla'], c: 'Sentado, con la cadera flexionada, los femorales trabajan más estirados.'},
   rdl: {n: 'Peso muerto rumano', p: ['femoral', 'gluteo'], s: ['erectores', 'antebrazo_flex'], c: 'Rodillas apenas flexionadas; baja deslizando el peso pegado a las piernas hasta sentir el estiramiento.'},
   hipext: {n: 'Extensión de cadera', p: ['gluteo'], s: ['femoral'], c: 'Lleva la pierna o la cadera atrás apretando el glúteo, sin arquear la zona lumbar.'},
+  legext_r: {n: 'Extensión de rodilla reclinado', p: ['cuadriceps'], s: [], c: 'Respaldo lo más atrás que permita la máquina (ideal, cadera a unos 40°): el recto femoral trabaja más estirado. Extiende por completo y baja controlado.'},
+  adduction: {n: 'Aducción de cadera', p: ['aductores'], s: [], c: 'Abre hasta sentir estirados los aductores; cierra las piernas contra la resistencia y regresa controlado.'},
   abduction: {n: 'Abducción de cadera', p: ['gluteo_medio'], s: ['gluteo'], c: 'Abre las piernas contra la resistencia; pausa afuera y regresa controlado.'},
   calf: {n: 'Elevación de talones', p: ['pantorrilla'], s: [], c: 'Baja el talón hasta estirar por completo; sube y pausa arriba.'},
   crunch: {n: 'Flexión de tronco', p: ['abdomen'], s: [], c: 'Enrolla la columna llevando las costillas hacia la pelvis.'},
@@ -553,8 +561,8 @@ const EXPAT = {pec_barra: 'hpress', pec_smith: 'hpress', pec_plano_manc: 'hpress
   tri_cuerda: 'pushdown', tri_barra_polea: 'pushdown', tri_maq: 'pushdown', tri_patada: 'pushdown', tri_frances: 'oh_ext', tri_overhead: 'oh_ext', tri_cerrado: 'closepress', tri_banco: 'closepress',
   ant_flex: 'wristflex', ant_polea: 'wristflex', ant_ext: 'wristext', ant_inv: 'revcurl',
   pie_sentadilla: 'legpush', pie_smith: 'legpush', pie_prensa: 'legpush', pie_hack: 'legpush', pie_bulgara: 'lunge', pie_zancada: 'lunge', pie_ext: 'legext', fem_rumano: 'rdl', fem_rumano_manc: 'rdl', fem_acostado: 'legcurl', fem_sentado: 'legcurl_s',
-  glu_hip: 'hipext', glu_patada: 'hipext', glu_abd: 'abduction', pan_pie: 'calf', pan_sentado: 'calf', pan_prensa: 'calf', abd_polea: 'crunch', abd_maq: 'crunch', abd_colgado: 'legraise'};
-const GROUP_PAT = {Pecho: 'hpress', Espalda: 'row_close', Hombro: 'lateral', Trapecio: 'shrug', 'Bíceps': 'curl', 'Tríceps': 'pushdown', Antebrazo: 'wristflex', 'Cuádriceps': 'legpush', Femoral: 'legcurl', 'Glúteo': 'hipext', Pantorrilla: 'calf', Abdomen: 'crunch'};
+  glu_hip: 'hipext', glu_patada: 'hipext', glu_abd: 'abduction', adu_maq: 'adduction', pie_ext_recl: 'legext_r', pan_pie: 'calf', pan_sentado: 'calf', pan_prensa: 'calf', abd_polea: 'crunch', abd_maq: 'crunch', abd_colgado: 'legraise'};
+const GROUP_PAT = {Pecho: 'hpress', Espalda: 'row_close', Hombro: 'lateral', Trapecio: 'shrug', 'Bíceps': 'curl', 'Tríceps': 'pushdown', Antebrazo: 'wristflex', 'Cuádriceps': 'legpush', Femoral: 'legcurl', 'Glúteo': 'hipext', Aductores: 'adduction', Pantorrilla: 'calf', Abdomen: 'crunch'};
 const patOf = id => { if (EXPAT[id]) return EXPAT[id]; const e = exById(id); return e ? (e.pat || GROUP_PAT[e.g]) : null; };
 // Mapa del cuerpo: frente (x 0–150) y espalda (x 150–300). Cada figura lleva las etiquetas de los músculos que representa.
 const BODY = [
@@ -635,7 +643,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   if (raw.profile && raw.profile.bari) { if (!Array.isArray(raw.routines)) s.routines = clone(DEF_RT); if (!raw.seq) s.seq = {list: DEF_SEQ.slice(), pos: 0, since: dkey()}; }
   const ds = defaults().settings, rs = raw.settings || {};
@@ -645,7 +653,7 @@ function normalize(raw) {
   s.settings.scoop = Object.assign(defaults().settings.scoop, rs.scoop || {});
   s.settings.spot = Object.assign(defaults().settings.spot, rs.spot || {}); if (!s.settings.spot.pl || typeof s.settings.spot.pl !== 'object') s.settings.spot.pl = {};
   ['workouts', 'chat', 'products', 'body', 'customEx', 'supps'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
-  if (!Array.isArray(s.routines) || !s.routines.length || (raw.v || 1) < 3) s.routines = clone(DEF_RT);
+  if (!Array.isArray(s.routines) || !s.routines.length || (raw.v || 1) < 3) s.routines = clone((raw.profile && raw.profile.bari) || (raw.v || 1) < 3 ? DEF_RT : raw.profile && raw.profile.where === 'casa' ? HOME_RT : STD_RT);
   delete s.templates;
   if ((raw.v || 1) < 3) { s.cur = null; if (!['train', 'rt', 'prog'].includes(s.exTab)) s.exTab = 'train'; }
   if (!s.days || typeof s.days !== 'object') s.days = {};
@@ -787,6 +795,26 @@ function normalize(raw) {
       }
     }
     s.k18 = true;
+  }
+  if (!s.l19) {
+    if (s.profile && s.profile.bari && Array.isArray(s.routines)) {
+      const gOf = id => (EXDB_BASE.concat(s.customEx || []).find(e => e.id === id) || {}).g, OUT = ['glu_hip', 'fem_acostado'];
+      s.routinesBak19 = clone(s.routines);
+      ['pl', 'pl2'].forEach(id => {
+        const rt = s.routines.find(r => r && r.id === id); if (!rt || !Array.isArray(rt.ex)) return;
+        // mismo patrón que ya usabas (p. ej. tu Smith en lugar de la prensa): se queda tu equipo, con el método nuevo
+        const pOf = x => EXPAT[x] || ((s.customEx || []).find(e => e.id === x) || {}).pat || GROUP_PAT[gOf(x)];
+        const old = rt.ex.filter(i => i && LEG_GROUPS.includes(gOf(i.exId)) && !OUT.includes(i.exId) && i.exId !== 'pan_sentado').map(i => i.exId), nu = LEG_V19[id]();
+        nu.forEach(i => { if (old.includes(i.exId)) return; const k = old.findIndex(x => pOf(x) && pOf(x) === pOf(i.exId) && !nu.some(j => j.exId === x)); if (k >= 0) i.exId = old[k]; });
+        rt.ex = nu.concat(rt.ex.filter(i => i && !LEG_GROUPS.includes(gOf(i.exId))));
+        delete rt.analysis;
+      });
+      s.routines.forEach(r => { if (r && Array.isArray(r.ex)) r.ex = r.ex.filter(i => i && !OUT.includes(i.exId)); });
+      s.excluded = [...new Set((s.excluded || []).concat(OUT))];
+      s.makeup = (s.makeup || []).filter(m => m && !OUT.concat(['pan_sentado']).includes(m.exId));
+      if (s.dayDraft && ['pl', 'pl2'].includes(s.dayDraft.rtId)) s.dayDraft = null;
+    }
+    s.l19 = true;
   }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
@@ -3161,8 +3189,8 @@ function renderEx() {
 function freqTable(routines, compact) {
   const {spw, v} = weekPlan(routines);
   return '<div class="small mute" style="margin:6px 0 8px">Con ' + fmt(spw) + ' sesiones por semana' + (planDays().length ? ' (tu secuencia)' : S.workouts.filter(w => w.start >= Date.now() - 28 * 864e5).length >= 4 ? ' (tu promedio de las últimas 4 semanas), con las rutinas en rotación' : ' (lo que pusiste en tu perfil), con las rutinas en rotación') + '. Meta: cada grupo al menos 2 veces por semana; hombro y trapecio, más.</div>' +
-    GROUPS.filter(g => !compact || v[g].freq > 0 || g !== 'Abdomen').map(g => {
-      const x = v[g], pri = isBari() && PRIORITY_GROUPS.includes(g), target = pri ? 3 : 2, cls = x.freq >= target ? 'ok' : x.freq >= 1.5 ? 'warn' : 'bad', w = Math.min(100, x.freq / 5 * 100);
+    GROUPS.filter(g => (g !== 'Aductores' || v[g].freq > 0) && (!compact || v[g].freq > 0 || g !== 'Abdomen')).map(g => {
+      const x = v[g], pri = isBari() && PRIORITY_GROUPS.includes(g), target = pri ? 3 : g === 'Aductores' ? 1 : 2, cls = x.freq >= target ? 'ok' : x.freq >= 1.5 ? 'warn' : 'bad', w = Math.min(100, x.freq / 5 * 100);
       return '<div class="vrow ' + cls + '"><span>' + g + (pri ? ' ★' : '') + '</span><div class="t"><span style="width:' + w + '%"></span></div><b>' + fmt(x.freq) + '×/sem' + (x.blocks ? ', ' + fmt(x.blocks) + ' 3/7' : '') + (x.sets ? ', ' + fmt(x.sets) + ' series' : '') + '</b></div>';
     }).join('');
 }
@@ -3435,7 +3463,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 18</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 19</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
