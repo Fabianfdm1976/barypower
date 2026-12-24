@@ -209,7 +209,8 @@ a.btn{color:var(--ink);text-decoration:none}
 .ssw{margin:0 12px 12px;border:1px solid var(--kcal);border-radius:18px;padding:12px 0 2px;background:#122033}.ssw .card{margin:0 8px 10px}.ssh{padding:0 14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}.ssh b{font:700 19px/1.1 var(--cond);color:#a9c8ff}
 .wkbar{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}.wkbar span{height:8px;border-radius:4px;background:var(--s3)}.wkbar .d{background:var(--fat)}.wkbar .c{background:var(--carb)}
 .bpr{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 2px;min-height:52px;font-size:15px}.bpr b{font-weight:600}.bck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}.bpr[aria-pressed=true] .bck{background:var(--fat);border-color:var(--fat);color:#0e151d}.bck svg{width:16px;height:16px}
-.dlist{margin-top:12px}.dli{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.dtx b{font-weight:600;font-size:15px;line-height:1.25}.dtx span{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dbt{display:flex;flex-direction:column;gap:6px;flex:none}.dbt .btn{min-height:36px;min-width:88px;padding:0 10px}.dli.sk .dtx b{text-decoration:line-through;color:var(--mute)}.dss{border:1px solid var(--kcal);border-radius:14px;padding:0 10px;margin:8px 0;background:#122033}.dss .dli:nth-child(2){border-top:0}.dssh{font:700 16px/1.2 var(--cond);color:#a9c8ff;padding:10px 0 2px}
+.dlist{margin-top:12px}.dli{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.dtx b,.dtx .lk{font-weight:600;font-size:15px;line-height:1.25}.dtx .lk svg{width:17px;height:17px;vertical-align:-3px;margin-left:5px;color:var(--mute)}
+.res-l button.ib{width:44px;height:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;flex:none;border:1px solid var(--line);background:var(--s2)}.dtx span{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dbt{display:flex;flex-direction:column;gap:6px;flex:none}.dbt .btn{min-height:36px;min-width:88px;padding:0 10px}.dli.sk .dtx b{text-decoration:line-through;color:var(--mute)}.dss{border:1px solid var(--kcal);border-radius:14px;padding:0 10px;margin:8px 0;background:#122033}.dss .dli:nth-child(2){border-top:0}.dssh{font:700 16px/1.2 var(--cond);color:#a9c8ff;padding:10px 0 2px}
 .seqs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px}.seqs span{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--s3);color:var(--txt)}.seqs .r{color:var(--mute);background:transparent;border:1px dashed var(--line)}.seqs .c{background:var(--carb);color:#0e151d;font-weight:700}
 .sqr{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sqr select{flex:1;min-width:0}.sqn{flex:none;width:22px;font:700 19px/1 var(--cond);color:var(--mute)}.sqr.cur .sqn{color:var(--carb)}.sqr .btn{min-height:38px}
 .tgd{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tgc{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-size:14px}.tgc[aria-pressed=true]{border-color:var(--fat)}.tgc[aria-pressed=true] .bck{background:var(--fat);border-color:var(--fat);color:#0e151d}.tgm{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.tgm h3{margin:0}
@@ -621,6 +622,15 @@ function openExInfo(id, back) {
     (inRt.length ? '<div class="small mute" style="margin-top:8px">En tus rutinas: ' + esc(inRt.join(', ')) + '</div>' : '') +
     (EXVID[id] ? '<div class="small mute" style="margin-top:12px">Video de referencia</div>' + EXVID[id].map(v => '<a class="btn full" style="margin-top:6px" href="' + v[1] + '" target="_blank" rel="noopener">' + esc(v[0]) + '</a>').join('') : '') +
     '<div class="grid2" style="margin-top:12px"><a class="btn" href="https://www.google.com/search?tbm=isch&q=' + q + '" target="_blank" rel="noopener">Ver fotos</a><a class="btn" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Ver videos</a></div>' +
+    '<div class="acts"><button class="btn pri" data-act="info-back">' + (infoBack ? 'Volver' : 'Cerrar') + '</button></div>');
+}
+const INFO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>';
+function openExNew(exId, i, back) {
+  const x = (((S.aiSubs || {})[exId] || {subs: []}).subs || [])[i]; if (!x) return;
+  infoBack = back || null;
+  const q = encodeURIComponent(x.name + ' ejercicio gimnasio técnica');
+  openModal('<h2>' + esc(x.name) + '</h2><div class="row" style="gap:6px"><span class="tag">' + esc(x.eq || '') + '</span><span class="tag">Nuevo en tu base</span></div>' + (x.why ? '<p class="small" style="margin-top:10px">' + esc(x.why) + '</p>' : '') +
+    '<div class="grid2" style="margin-top:12px"><a class="btn" href="https://www.google.com/search?tbm=isch&q=' + q + '" target="_blank" rel="noopener">Ver fotos</a><a class="btn" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Ver video</a></div>' +
     '<div class="acts"><button class="btn pri" data-act="info-back">' + (infoBack ? 'Volver' : 'Cerrar') + '</button></div>');
 }
 const infoBtn = (id, back) => '<button class="ib info" aria-label="Ficha del ejercicio" data-act="exinfo" data-id="' + id + '"' + (back ? ' data-back="' + back + '"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button>';
@@ -2407,8 +2417,8 @@ function swapCands(exId, excl) {
 }
 function openXSwap(id) {
   const it = S.cur.ex.find(x => x.id === id); if (!it) return;
-  const {same, grp} = swapCands(it.exId), row = x => '<li><button data-act="x-swap-pick" data-id="' + it.id + '" data-v="' + x.id + '"><span><b>' + esc(x.name) + '</b><span>' + esc(x.eq) + (x.s37 ? '' : ', difícil en 3/7') + '</span></span>' + lastLoad(x.id) + '</button></li>';
-  openModal('<h2>Cambiar ' + esc(it.name) + '</h2>' + aiSubsBox(it.exId, 'x', it.id) +
+  const {same, grp} = swapCands(it.exId), row = x => '<li class="row" style="flex-wrap:nowrap"><button style="flex:1" data-act="x-swap-pick" data-id="' + it.id + '" data-v="' + x.id + '"><span><b>' + esc(x.name) + '</b><span>' + esc(x.eq) + (x.s37 ? '' : ', difícil en 3/7') + '</span></span>' + lastLoad(x.id) + '</button>' + infoBtn(x.id, 'xswap:' + it.id) + '</li>';
+  openModal('<div class="row between" style="flex-wrap:nowrap"><h2>Cambiar ' + esc(it.name) + '</h2>' + infoBtn(it.exId, 'xswap:' + it.id) + '</div>' + aiSubsBox(it.exId, 'x', it.id) +
     '<h3 style="margin-top:16px">Mismo movimiento, otro equipo</h3>' + (same.length ? '<ul class="res-l">' + same.map(row).join('') + '</ul>' : '<div class="small mute" style="margin-top:6px">No hay otro equipo para este movimiento en tu base.</div>') +
     (grp.length ? '<h3 style="margin-top:16px">Otros de ' + esc(it.g) + '</h3><ul class="res-l">' + grp.map(row).join('') + '</ul>' : '') +
     '<div class="acts"><button class="btn" data-act="m-close">Cancelar</button></div>');
@@ -2471,7 +2481,7 @@ function dayList(rt) {
   const plain = liftMin(ord, false), lift = on ? liftMin(ord, true) : plain, cmin = rt.cardio ? num(rt.cardio.min) : 0, pl = k => k + (k === 1 ? ' par' : ' pares');
   const row = i => {
     const e = exById(i.exId), sw = i.exId !== i.orig;
-    return '<div class="dli' + (i.skip ? ' sk' : '') + '"><div class="dtx"><b>' + esc(e ? e.name : i.exId) + '</b><span>' +
+    return '<div class="dli' + (i.skip ? ' sk' : '') + '"><div class="dtx">' + (e ? '<button class="lk" data-act="exinfo" data-id="' + i.exId + '" aria-label="Ficha de ' + esc(e.name) + '">' + esc(e.name) + INFO_SVG + '</button>' : '<b>' + esc(i.exId) + '</b>') + '<span>' +
       (i.skip ? 'Saltado hoy: pasa a Reposición al guardar.' : (sw ? 'Solo hoy, en lugar de ' + esc((exById(i.orig) || {name: i.orig}).name) + '. ' : '') + (i.auto === 'traps' ? 'Trapecio de hoy. ' : '') + lastLoad(i.exId) + (i.m === '37' ? '<b class="m37">3/7</b>' : esc(i.sets) + '×' + esc(i.reps))) +
       '</span></div><div class="dbt">' + (i.skip ? '<button class="btn sm" data-act="d-skip" data-k="' + i.key + '">Regresar</button>' : '<button class="btn sm ghost" data-act="d-swap" data-k="' + i.key + '">Cambiar</button><button class="btn sm ghost" data-act="d-skip" data-k="' + i.key + '">Saltar</button>') + '</div></div>';
   };
@@ -2485,8 +2495,8 @@ const dayRt = () => S.routines.find(r => r.id === selRt);
 function openDaySwap(k) {
   const rt = dayRt(); if (!rt) return;
   const items = dayItems(rt), it = items.find(i => i.key === k); if (!it) return;
-  const e = exById(it.exId), {same, grp} = swapCands(it.exId, items.map(i => i.exId)), row = x => '<li><button data-act="d-swap-pick" data-k="' + k + '" data-v="' + x.id + '"><span><b>' + esc(x.name) + '</b><span>' + esc(x.eq) + (x.s37 ? '' : ', difícil en 3/7') + '</span></span>' + lastLoad(x.id) + '</button></li>';
-  openModal('<h2>Cambiar ' + esc(e ? e.name : it.exId) + '</h2>' + aiSubsBox(it.exId, 'd', k) +
+  const e = exById(it.exId), {same, grp} = swapCands(it.exId, items.map(i => i.exId)), row = x => '<li class="row" style="flex-wrap:nowrap"><button style="flex:1" data-act="d-swap-pick" data-k="' + k + '" data-v="' + x.id + '"><span><b>' + esc(x.name) + '</b><span>' + esc(x.eq) + (x.s37 ? '' : ', difícil en 3/7') + '</span></span>' + lastLoad(x.id) + '</button>' + infoBtn(x.id, 'dswap:' + k) + '</li>';
+  openModal('<div class="row between" style="flex-wrap:nowrap"><h2>Cambiar ' + esc(e ? e.name : it.exId) + '</h2>' + (e ? infoBtn(it.exId, 'dswap:' + k) : '') + '</div>' + aiSubsBox(it.exId, 'd', k) +
     '<h3 style="margin-top:16px">Mismo movimiento, otro equipo</h3>' + (same.length ? '<ul class="res-l">' + same.map(row).join('') + '</ul>' : '<div class="small mute" style="margin-top:6px">No hay otro equipo para este movimiento en tu base.</div>') +
     (grp.length ? '<h3 style="margin-top:16px">Otros de ' + esc(e ? e.g : '') + '</h3><ul class="res-l">' + grp.map(row).join('') + '</ul>' : '') +
     '<div class="acts"><button class="btn" data-act="m-close">Cancelar</button></div>');
@@ -2649,7 +2659,7 @@ const GOAL_TXT = {grasa: 'perder grasa sin perder músculo', masa: 'ganar múscu
 let aiSubsBusy = false;
 function aiSubsRows(exId, ctx, ref) {
   const c = (S.aiSubs || {})[exId]; if (!c || !c.subs.length) return '';
-  return '<ul class="res-l">' + c.subs.map((x, i) => { const e = x.id && exById(x.id); return '<li><button data-act="ai-pick" data-ctx="' + ctx + '" data-ref="' + ref + '" data-ex="' + exId + '" data-i="' + i + '"><span><b>' + esc(e ? e.name : x.name) + '</b><span>' + esc((e ? e.eq : x.eq) + '. ' + x.why) + '</span></span>' + (e ? lastLoad(e.id) : '<span class="tag">Nuevo</span>') + '</button></li>'; }).join('') + '</ul>';
+  return '<ul class="res-l">' + c.subs.map((x, i) => { const e = x.id && exById(x.id); const bk = (ctx === 'd' ? 'dswap:' : 'xswap:') + ref; return '<li class="row" style="flex-wrap:nowrap"><button style="flex:1" data-act="ai-pick" data-ctx="' + ctx + '" data-ref="' + ref + '" data-ex="' + exId + '" data-i="' + i + '"><span><b>' + esc(e ? e.name : x.name) + '</b><span>' + esc((e ? e.eq : x.eq) + '. ' + x.why) + '</span></span>' + (e ? lastLoad(e.id) : '<span class="tag">Nuevo</span>') + '</button>' + (e ? infoBtn(e.id, bk) : '<button class="ib info" aria-label="Ficha del ejercicio" data-act="exinfo-new" data-ex="' + exId + '" data-i="' + i + '" data-back="' + bk + '">' + INFO_SVG + '</button>') + '</li>'; }).join('') + '</ul>';
 }
 function aiSubsBox(exId, ctx, ref) {
   const has = !!((S.aiSubs || {})[exId] || {subs: []}).subs.length;
@@ -3463,7 +3473,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 19</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 20</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
@@ -3508,7 +3518,8 @@ document.addEventListener('click', async ev => {
     case 'm-no': closeModal(false); break;
     case 'm-close': closeModal(); break;
     case 'exinfo': openExInfo(id, b.dataset.back); break;
-    case 'info-back': if (infoBack === 'editor' && rtDraft) renderRtEditor(); else if (infoBack === 'picker' && (rtDraft || pickFor === -2)) openPicker(pickFor); else closeModal(); break;
+    case 'exinfo-new': openExNew(b.dataset.ex, +b.dataset.i, b.dataset.back); break;
+    case 'info-back': if (infoBack && infoBack.startsWith('dswap:')) openDaySwap(infoBack.slice(6)); else if (infoBack && infoBack.startsWith('xswap:') && S.cur) openXSwap(infoBack.slice(6)); else if (infoBack === 'editor' && rtDraft) renderRtEditor(); else if (infoBack === 'picker' && (rtDraft || pickFor === -2)) openPicker(pickFor); else closeModal(); break;
     case 'phase': S.settings.phase = b.dataset.id; save(); render(); break;
     case 'water': addWater(+b.dataset.ml); break;
     case 'nut-menu': S.nutTab = 'menu'; goTab('nut'); break;
