@@ -2320,50 +2320,85 @@ function zonesOf(exId) {
 const LOWER = ['legs', 'calf'];
 const competes = (a, b) => { const za = zonesOf(a); return zonesOf(b).some(z => za.includes(z)); };
 const lower = id => zonesOf(id).some(z => LOWER.includes(z));
-// Recibe la lista en orden y devuelve grupos de índices: [i, j] es superserie, [i] va solo.
+// Superseries por estación: mismo equipo (polea, mancuernas, barra o peso corporal), grupos de 2 o 3, sin importar si el músculo se repite.
+// En superserie no hay 3/7: 4 rondas de 8-10; entre ejercicios solo el cambio (10-15 s) y 2:00 al cerrar cada ronda. Máquinas, Smith y pesados van solos.
+const SS_EQ = ['Polea', 'Mancuernas', 'Barra', 'Peso corporal'], SS = {sets: 4, reps: '8-10', rest: 120, sw: 15};
+const ssEq = id => { const e = exById(id); return e && SS_EQ.includes(e.eq) ? e.eq : ''; };
+const heavy = id => { const e = exById(id); return !!e && e.t === 'C' && (e.eq === 'Barra' || e.eq === 'Smith' || lower(id)); };
+const ssOk = it => !!ssEq(it.exId) && !heavy(it.exId) && !it.full;
+// Recibe la lista en orden y devuelve grupos de índices: [i, j] o [i, j, k] van juntos (mismo equipo), [i] va solo.
 function ssPairs(items) {
-  const used = new Set(), out = [], ok = i => items[i].m === '37' && !UNI.has(items[i].exId) && !items[i].full;
+  const used = new Set(), out = [];
   items.forEach((it, i) => {
-    if (used.has(i)) return; used.add(i);
-    if (!ok(i)) { out.push([i]); return; }
-    const c = items.map((x, k) => k).filter(k => k > i && !used.has(k) && ok(k) && !competes(it.exId, items[k].exId));
-    const j = c.find(k => lower(items[k].exId) !== lower(it.exId)) ?? c[0];
-    if (j != null) { used.add(j); out.push([i, j]); } else out.push([i]);
+    if (used.has(i)) return;
+    if (!ssOk(it)) { used.add(i); out.push([i]); return; }
+    const eq = ssEq(it.exId), mem = items.map((x, k) => k).filter(k => k >= i && !used.has(k) && ssOk(items[k]) && ssEq(items[k].exId) === eq);
+    mem.forEach(k => used.add(k));
+    const ng = Math.ceil(mem.length / 3), bs = Math.floor(mem.length / ng), ex = mem.length % ng; let q = 0;
+    for (let g = 0; g < ng; g++) { const sz = bs + (g < ex ? 1 : 0); out.push(mem.slice(q, q + sz)); q += sz; }
   });
   return out;
 }
-// 3/7 en superserie (diseño propio, no estudiado): alternas mini-series A y B; la pausa de cada músculo es lo que dura la serie del otro. ~10 s por cada cambio de estación.
-const ssMin = (a, b) => (2 * (25 * repSec(a.tempo) + 25 * repSec(b.tempo) + 10 * 10) + 150 + TRANS) / 60;
+const ssMin = g => (SS.sets * g.reduce((a, it) => a + avgReps(SS.reps) * repSec(it.tempo) * (UNI.has(it.exId) ? 2 : 1), 0) + SS.sets * (g.length - 1) * SS.sw + (SS.sets - 1) * SS.rest + TRANS) / 60;
 function liftMin(items, ss) {
   if (!items.length) return 0;
   if (!ss) return 5 + items.reduce((a, it) => a + itemMin(it), 0);
-  return 5 + ssPairs(items).reduce((a, g) => a + (g.length === 2 ? ssMin(items[g[0]], items[g[1]]) : itemMin(items[g[0]])), 0);
+  return 5 + ssPairs(items).reduce((a, g) => a + (g.length > 1 ? ssMin(g.map(k => items[k])) : itemMin(items[g[0]])), 0);
 }
+const ssName = n => n === 3 ? 'Triserie' : 'Biserie';
 function sessLift(c) {
   if (!c.ex.length) return 0;
   if (!c.ssOn) return 5 + c.ex.reduce((a, it) => a + itemMin(asPlan(it)), 0);
   const seen = new Set(); let m = 5;
-  c.ex.forEach(it => { if (!it.ss) { m += itemMin(asPlan(it)); return; } if (seen.has(it.ss)) return; seen.add(it.ss); const pr = c.ex.filter(x => x.ss === it.ss); m += pr.length === 2 ? ssMin(asPlan(pr[0]), asPlan(pr[1])) : itemMin(asPlan(it)); });
+  c.ex.forEach(it => { if (!it.ss) { m += itemMin(asPlan(it)); return; } if (seen.has(it.ss)) return; seen.add(it.ss); const g = c.ex.filter(x => x.ss === it.ss); m += g.length > 1 ? ssMin(g.map(asPlan)) : itemMin(asPlan(it)); });
   return m;
 }
+// Pasa un ejercicio a series de superserie (4 × 8-10). Guarda su método para regresarlo si quitas las superseries sin haber anotado nada.
+function ssConv(it) {
+  if (it.ssB) return;
+  it.ssB = it.mini ? {m: '37', mini: it.mini, w37: it.w37} : {m: it.m, sets: it.sets, reps: it.reps, rest: it.rest, log: it.log};
+  const h = exHistory(it.name).filter(x => !x.w.deload && x.e.sets && x.e.sets.length && num(x.e.sets[0].w)).pop();
+  const w0 = h ? (eU(h.e) === it.u ? String(h.e.sets[0].w) : String(roundU(toU(h.e.sets[0].w, eU(h.e), it.u), it.u))) : it.mini ? (it.w37 || '') : (((it.log || [])[0] || {}).w || '');
+  delete it.mini; delete it.w37;
+  it.m = 'S'; it.sets = SS.sets; it.reps = SS.reps; it.rest = SS.rest;
+  it.log = Array.from({length: SS.sets}, () => ({id: uid(), w: w0, r: String(firstNum(SS.reps)), rir: '', done: false}));
+}
+function ssUnconv(it) {
+  if (!it.ssB || nProg(it) > 0) return;
+  const b = it.ssB; delete it.ssB; delete it.log;
+  it.m = b.m; it.sets = b.sets; it.reps = b.reps; it.rest = b.rest;
+  if (b.mini) { it.mini = b.mini; it.w37 = b.w37; } else it.log = b.log;
+}
 function ssApply(c, on) {
-  c.ex.forEach((it, i) => { if (it.ord == null) it.ord = 100 + i; delete it.ss; });
+  c.ex.forEach((it, i) => { if (it.ord == null) it.ord = 100 + i; delete it.ss; ssUnconv(it); });
   const byOrd = (a, b) => a.ord - b.ord, base = c.ex.filter(i => !i.pri).sort(byOrd).concat(c.ex.filter(i => i.pri).sort(byOrd));
   c.ex = base; c.ssOn = false;
   if (!on) return 0;
-  const groups = ssPairs(base.map(it => Object.assign(asPlan(it), {full: it.mini && it.mini.every(m => m.got != null)}))), out = []; let n = 0;
-  groups.forEach(g => { if (g.length === 2) { n++; base[g[0]].ss = base[g[1]].ss = 'p' + n; } g.forEach(i => out.push(base[i])); });
+  const groups = ssPairs(base.map(it => Object.assign(asPlan(it), {full: nProg(it) > 0 && !it.ssB}))), out = []; let n = 0;
+  groups.forEach(g => { if (g.length > 1) { n++; g.forEach(i => { ssConv(base[i]); base[i].ss = 'p' + n; }); } g.forEach(i => out.push(base[i])); });
+  c.ex.forEach(it => { if (!it.ss && it.ssB && nProg(it) > 0) delete it.ssB; });
   if (n) { c.ex = out; c.ssOn = true; }
   return n;
 }
 function ssBtn(c) {
   if (c.editId || !isBari()) return '';
   const plain = 5 + c.ex.reduce((a, it) => a + itemMin(asPlan(it)), 0);
-  const n = c.ssOn ? new Set(c.ex.filter(i => i.ss).map(i => i.ss)).size : ssPairs(c.ex.filter(i => !i.pri).concat(c.ex.filter(i => i.pri)).map(it => Object.assign(asPlan(it), {full: it.mini && it.mini.every(m => m.got != null)}))).filter(g => g.length === 2).length;
-  const save = c.ssOn ? plain - sessLift(c) : plain - liftMin(c.ex.filter(i => !i.pri).concat(c.ex.filter(i => i.pri)).map(it => Object.assign(asPlan(it), {full: it.mini && it.mini.every(m => m.got != null)})), true);
-  const pl = k => k + (k === 1 ? ' par' : ' pares');
-  return '<button class="btn ' + (c.ssOn ? 'pri' : 'ghost') + '" style="grid-column:1 / -1" data-act="x-ss" aria-pressed="' + !!c.ssOn + '"' + (!c.ssOn && !n ? ' disabled' : '') + '>' + (c.ssOn ? 'Superseries activadas: quitar' : 'Superseries (gym vacío)') + '</button>' +
-    '<div class="small mute" style="grid-column:1 / -1">' + (c.ssOn ? pl(n) + ' de músculos que no compiten; ahorras ~' + Math.round(save) + ' min.' : n ? 'Se arman ' + pl(n) + ' de músculos que no compiten y ahorras ~' + Math.round(save) + ' min.' : 'Hoy todo compite entre sí: no hay pares posibles.') + '</div>';
+  const cand = () => c.ex.filter(i => !i.pri).concat(c.ex.filter(i => i.pri)).map(it => Object.assign(asPlan(it), {full: nProg(it) > 0 && !it.ssB}));
+  const n = c.ssOn ? new Set(c.ex.filter(i => i.ss).map(i => i.ss)).size : ssPairs(cand()).filter(g => g.length > 1).length;
+  const save = c.ssOn ? plain - sessLift(c) : plain - liftMin(cand(), true);
+  const pl = k => k + (k === 1 ? ' grupo' : ' grupos');
+  return '<button class="btn ' + (c.ssOn ? 'pri' : 'ghost') + '" style="grid-column:1 / -1" data-act="x-ss" aria-pressed="' + !!c.ssOn + '"' + (!c.ssOn && !n ? ' disabled' : '') + '>' + (c.ssOn ? 'Superseries activadas: quitar' : 'Superseries por equipo (gym vacío)') + '</button>' +
+    '<div class="small mute" style="grid-column:1 / -1">' + (c.ssOn ? pl(n) + ' por equipo, sin 3/7; ahorras ~' + Math.round(save) + ' min.' : n ? 'Se arman ' + pl(n) + ' con el mismo equipo (sin 3/7: ' + SS.sets + ' rondas de ' + SS.reps + ') y ahorras ~' + Math.round(save) + ' min.' : 'Hoy no hay dos ejercicios con el mismo equipo para juntar.') + '</div>';
+}
+// Serie anotada dentro de una superserie: te manda al siguiente ejercicio del grupo; al cerrar la ronda, 2:00 de descanso.
+function ssNext(it) {
+  const c = S.cur, g = c.ex.filter(x => x.ss === it.ss && x.log); if (g.length < 2 || !it.log) return false;
+  const done = x => x.log.filter(s => s.done).length, r = done(it), k = g.indexOf(it);
+  const nx = g.slice(k + 1).concat(g.slice(0, k)).find(x => done(x) < r && done(x) < x.log.length);
+  if (nx) { startRest(SS.sw, 'Cambio'); c.msg = 'Ahora ' + nx.name + ': serie ' + (done(nx) + 1) + ' de ' + nx.log.length + '.'; S.rest.msg = c.msg; save(); toast(c.msg); return true; }
+  if (g.every(x => done(x) >= x.log.length)) { startRest(TRANS, 'Cambio de ejercicio'); S.rest.msg = frase('ex'); c.msg = S.rest.msg + nextExTxt(g[g.length - 1]); save(); toast(ssName(g.length) + ' terminada. ' + c.msg); return true; }
+  const left = g.filter(x => done(x) < x.log.length);
+  startRest(SS.rest, 'Entre rondas'); c.msg = 'Ronda ' + r + ' completa: descansa 2:00 y sigue con ' + left[0].name + '.'; S.rest.msg = c.msg; save(); toast(c.msg); return true;
 }
 function ssTap(it, m) {
   const c = S.cur, pt = c.ex.find(x => x !== it && x.ss === it.ss); if (!pt || !pt.mini) return false;
@@ -2382,8 +2417,8 @@ function sessCards(c) {
     c.ex.forEach(it => {
       if (!it.ss) { h += itemCard(it); return; }
       if (seen.has(it.ss)) return; seen.add(it.ss);
-      const pr = c.ex.filter(x => x.ss === it.ss);
-      h += '<div class="ssw"><div class="ssh"><b>Superserie</b><span>Alterna: 3 reps de ' + esc(pr[0].name) + ', 3 de ' + esc(pr[1] ? pr[1].name : '') + ', luego 4 y 4, hasta 7. Al cerrar la ronda de los dos, 2:30 de descanso y repites.</span></div>' + pr.map(itemCard).join('') + '</div>';
+      const pr = c.ex.filter(x => x.ss === it.ss), eq = ssEq(pr[0].exId);
+      h += '<div class="ssw"><div class="ssh"><b>' + ssName(pr.length) + (eq ? ' con ' + esc(eq.toLowerCase()) : '') + '</b><span>' + SS.sets + ' rondas de ' + SS.reps + ' reps, RIR 1–2: ' + pr.map(x => esc(x.name)).join(' → ') + '. Entre ejercicios solo el cambio (10–15 s); al cerrar la ronda, 2:00 de descanso.</span></div>' + pr.map(itemCard).join('') + '</div>';
     });
     return h;
   }
@@ -2462,7 +2497,7 @@ function v11Start(rt) {
     ['ord', 'auto', 'base'].forEach(k => { if (it[k] != null) ni[k] = it[k]; }); return ni;
   });
   const sk = new Set(d.skips); c.skipped = c.ex.filter((it, i) => sk.has(key(it, i))); c.ex = c.ex.filter(it => !c.skipped.includes(it));
-  if (d.ss) ssApply(c, true);
+  if (d.ss) c.ssWant = true;
   S.dayDraft = null;
 }
 // ---- la rutina del día, antes de iniciar: cambiar, saltar y superseries desde la lista ----
@@ -2477,18 +2512,18 @@ function dayItems(rt) {
 }
 function dayList(rt) {
   const d = dayDraft(rt) || {ss: false}, all = dayItems(rt), act = all.filter(i => !i.skip), ord = act.filter(i => !i.pri).concat(act.filter(i => i.pri));
-  const pairs = ssPairs(ord), np = pairs.filter(g => g.length === 2).length, on = !!d.ss && np > 0;
-  const plain = liftMin(ord, false), lift = on ? liftMin(ord, true) : plain, cmin = rt.cardio ? num(rt.cardio.min) : 0, pl = k => k + (k === 1 ? ' par' : ' pares');
-  const row = i => {
+  const pairs = ssPairs(ord), np = pairs.filter(g => g.length > 1).length, on = !!d.ss && np > 0;
+  const plain = liftMin(ord, false), lift = on ? liftMin(ord, true) : plain, cmin = rt.cardio ? num(rt.cardio.min) : 0, pl = k => k + (k === 1 ? ' grupo' : ' grupos');
+  const row = (i, inSS) => {
     const e = exById(i.exId), sw = i.exId !== i.orig;
     return '<div class="dli' + (i.skip ? ' sk' : '') + '"><div class="dtx">' + (e ? '<button class="lk" data-act="exinfo" data-id="' + i.exId + '" aria-label="Ficha de ' + esc(e.name) + '">' + esc(e.name) + INFO_SVG + '</button>' : '<b>' + esc(i.exId) + '</b>') + '<span>' +
-      (i.skip ? 'Saltado hoy: pasa a Reposición al guardar.' : (sw ? 'Solo hoy, en lugar de ' + esc((exById(i.orig) || {name: i.orig}).name) + '. ' : '') + (i.auto === 'traps' ? 'Trapecio de hoy. ' : '') + lastLoad(i.exId) + (i.m === '37' ? '<b class="m37">3/7</b>' : esc(i.sets) + '×' + esc(i.reps))) +
+      (i.skip ? 'Saltado hoy: pasa a Reposición al guardar.' : (sw ? 'Solo hoy, en lugar de ' + esc((exById(i.orig) || {name: i.orig}).name) + '. ' : '') + (i.auto === 'traps' ? 'Trapecio de hoy. ' : '') + lastLoad(i.exId) + (inSS ? SS.sets + '×' + SS.reps : i.m === '37' ? '<b class="m37">3/7</b>' : esc(i.sets) + '×' + esc(i.reps))) +
       '</span></div><div class="dbt">' + (i.skip ? '<button class="btn sm" data-act="d-skip" data-k="' + i.key + '">Regresar</button>' : '<button class="btn sm ghost" data-act="d-swap" data-k="' + i.key + '">Cambiar</button><button class="btn sm ghost" data-act="d-skip" data-k="' + i.key + '">Saltar</button>') + '</div></div>';
   };
-  const body = (on ? pairs : ord.map((x, k) => [k])).map(g => g.length === 2 ? '<div class="dss"><div class="dssh">Superserie: alterna los dos</div>' + g.map(k => row(ord[k])).join('') + '</div>' : row(ord[g[0]])).join('') + all.filter(i => i.skip).map(row).join('');
+  const body = (on ? pairs : ord.map((x, k) => [k])).map(g => g.length > 1 ? '<div class="dss"><div class="dssh">' + ssName(g.length) + ' con ' + esc(ssEq(ord[g[0]].exId).toLowerCase()) + ': ' + SS.sets + ' rondas de ' + SS.reps + ', sin 3/7</div>' + g.map(k => row(ord[k], true)).join('') + '</div>' : row(ord[g[0]])).join('') + all.filter(i => i.skip).map(i => row(i)).join('');
   return '<div class="small mute" style="margin-top:8px">Pesas ~' + Math.round(lift) + ' min' + (on ? ' con superseries' : '') + ' + cardio ' + cmin + ' min = ~' + Math.round(lift + cmin) + ' min</div>' +
-    (isBari() ? '<button class="btn full ' + (on ? 'pri' : 'ghost') + '" style="margin-top:10px" data-act="d-ss" aria-pressed="' + on + '"' + (np ? '' : ' disabled') + '>' + (on ? 'Superseries activadas: quitar' : 'Superseries (gym vacío)') + '</button>' +
-    '<div class="small mute" style="margin-top:4px">' + (np ? (on ? pl(np) + ' de músculos que no compiten; ahorras ~' : 'Se arman ' + pl(np) + ' de músculos que no compiten; ahorras ~') + Math.round(plain - liftMin(ord, true)) + ' min.' : 'Hoy todo compite entre sí: no hay pares posibles.') + '</div>' : '') +
+    (isBari() ? '<button class="btn full ' + (on ? 'pri' : 'ghost') + '" style="margin-top:10px" data-act="d-ss" aria-pressed="' + on + '"' + (np ? '' : ' disabled') + '>' + (on ? 'Superseries activadas: quitar' : 'Superseries por equipo (gym vacío)') + '</button>' +
+    '<div class="small mute" style="margin-top:4px">' + (np ? (on ? pl(np) + ' por equipo, sin 3/7; ahorras ~' : 'Se arman ' + pl(np) + ' con el mismo equipo (sin 3/7: ' + SS.sets + ' rondas de ' + SS.reps + '); ahorras ~') + Math.round(plain - liftMin(ord, true)) + ' min.' : 'Hoy no hay dos ejercicios con el mismo equipo para juntar.') + '</div>' : '') +
     '<div class="dlist">' + body + (rt.cardio ? '<div class="dli"><div class="dtx"><b>Cardio: ' + esc(rt.cardio.type) + '</b><span>' + esc(rt.cardio.min) + ' min, libre; lo saltas dentro de la sesión.</span></div></div>' : '') + '</div>';
 }
 const dayRt = () => S.routines.find(r => r.id === selRt);
@@ -2632,7 +2667,7 @@ async function v11Act(a, b, id) {
     case 'x-swap': openXSwap(id); return true;
     case 'x-swap-pick': swapAsk(id, b.dataset.v); return true;
     case 'x-swap-do': await swapDo(id, b.dataset.v, b.dataset.fix === '1'); return true;
-    case 'x-ss': { if (!S.cur) return true; const on = !S.cur.ssOn, n = ssApply(S.cur, on); save(); renderEx(); toast(on ? (n ? n + (n === 1 ? ' superserie armada.' : ' superseries armadas.') : 'Hoy no hay pares que no compitan.') : 'Superseries quitadas: orden normal.'); return true; }
+    case 'x-ss': { if (!S.cur) return true; const on = !S.cur.ssOn, n = ssApply(S.cur, on); save(); renderEx(); toast(on ? (n ? n + (n === 1 ? ' superserie armada.' : ' superseries armadas.') : 'Hoy no hay dos ejercicios con el mismo equipo para juntar.') : 'Superseries quitadas: orden normal.'); return true; }
     case 'd-skip': { const rt = dayRt(); if (!rt) return true; const d = dayDraftFor(rt), k = b.dataset.k; d.skips = d.skips.includes(k) ? d.skips.filter(x => x !== k) : d.skips.concat([k]); save(); renderEx(); return true; }
     case 'd-ss': { const rt = dayRt(); if (!rt) return true; const d = dayDraftFor(rt); d.ss = !d.ss; save(); renderEx(); return true; }
     case 'd-swap': openDaySwap(b.dataset.k); return true;
@@ -3039,15 +3074,16 @@ function startSession(id) {
   S.cur = {id: uid(), rtId: rt.id, name: rt.name, start: Date.now(), t0: null, wu: [false, false], ex: rt.ex.map(mkItem), cardio: Object.assign({done: 0}, rt.cardio || {min: 20, type: CARDIO_TYPES[0], mode: 'cont'})};
   v11Start(rt);
   S.cur.ex.forEach(prefill);
+  if (S.cur.ssWant) { delete S.cur.ssWant; ssApply(S.cur, true); }
   S.cur.msg = 'Hoy toca ' + rt.name + '. ' + fraseDia('ex');
   S.cardioRun = null; save(); renderEx();
 }
 // Cada ejercicio arranca con la carga de la última vez que lo hiciste (en cualquier rutina); si nunca lo has hecho y tienes 1RM, con el 70%.
 function prefill0(it) {
-  const h = exHistory(it.name).filter(x => !x.w.deload).pop();
+  const hh = exHistory(it.name).filter(x => !x.w.deload), h37 = hh.filter(x => x.e.mini && num(x.e.w37)).pop(), hS = hh.filter(x => x.e.sets && x.e.sets.length).pop(), h = it.mini ? h37 : hS;
   const cv = (v, e) => eU(e) === it.u ? String(v) : String(roundU(toU(v, eU(e), it.u), it.u));
-  if (h && it.mini && h.e.mini && num(h.e.w37)) { it.w37 = cv(h.e.w37, h.e); return; }
-  if (h && it.log && h.e.sets && h.e.sets.length) { it.log.forEach((s2, i) => { const ls = h.e.sets[Math.min(i, h.e.sets.length - 1)]; if (num(ls.w)) s2.w = cv(ls.w, h.e); }); return; }
+  if (h && it.mini) { it.w37 = cv(h.e.w37, h.e); return; }
+  if (h && it.log) { it.log.forEach((s2, i) => { const ls = h.e.sets[Math.min(i, h.e.sets.length - 1)]; if (num(ls.w)) s2.w = cv(ls.w, h.e); }); return; }
   if (it.mini) { const o = oneRM(it.name, it.u); if (o) it.w37 = String(roundU(o * 0.7, it.u)); }
 }
 function copyLast() {
@@ -3473,7 +3509,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 20</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 21</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
@@ -3634,7 +3670,8 @@ document.addEventListener('click', async ev => {
       const row = b.closest('.set'), it = S.cur.ex.find(x => x.id === row.dataset.ex), s = it && it.log.find(x => x.id === row.dataset.set); if (!s) break;
       s.done = !s.done; if (s.done) clockOn(); save();
       if (s.done) {
-        if (it.log.every(x => x.done)) { startRest(it.trans != null ? +it.trans : TRANS, 'Cambio de ejercicio'); S.rest.msg = frase('ex'); S.cur.msg = S.rest.msg + nextExTxt(it); toast(it.name + ' terminado. ' + S.cur.msg); } else startRest(+it.rest || 90, 'Descanso');
+        if (it.ss && S.cur.ssOn && ssNext(it)) { /* superserie: siguiente del grupo o descanso de ronda */ }
+        else if (it.log.every(x => x.done)) { startRest(it.trans != null ? +it.trans : TRANS, 'Cambio de ejercicio'); S.rest.msg = frase('ex'); S.cur.msg = S.rest.msg + nextExTxt(it); toast(it.name + ' terminado. ' + S.cur.msg); } else startRest(+it.rest || 90, 'Descanso');
         if (!s.r) toast('Anota las repeticiones de la serie.', null, null, 'warn');
         else { const v = e1rm(s.w, s.r, s.rir), prev = bestE1(it.name, it.u); if (v > prev && prev > 0) toast('Nuevo récord: 1RM estimado de ' + wTxt(v, it.u) + ' en ' + it.name + '.'); }
       }
