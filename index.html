@@ -431,9 +431,9 @@ const EXDB_BASE = [
   ['bic_barra', 'Curl con barra recta', 'Bíceps', 'A', 'Barra', 1], ['bic_z', 'Curl con barra Z', 'Bíceps', 'A', 'Barra', 1],
   ['bic_manc', 'Curl alterno con mancuernas', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_martillo', 'Curl martillo con mancuernas', 'Bíceps', 'A', 'Mancuernas', 1],
   ['bic_polea', 'Curl en polea', 'Bíceps', 'A', 'Polea', 1], ['bic_cuerda', 'Curl martillo en polea con cuerda', 'Bíceps', 'A', 'Polea', 1],
-  ['bic_incl', 'Curl inclinado con mancuernas', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_conc', 'Curl concentrado', 'Bíceps', 'A', 'Mancuernas', 1],
+  ['bic_incl', 'Curl inclinado con mancuernas', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_pred', 'Curl predicador con mancuerna en banco inclinado', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_conc', 'Curl concentrado', 'Bíceps', 'A', 'Mancuernas', 1],
   ['tri_cuerda', 'Extensión en polea con cuerda', 'Tríceps', 'A', 'Polea', 1], ['tri_barra_polea', 'Extensión en polea con barra', 'Tríceps', 'A', 'Polea', 1],
-  ['tri_frances', 'Press francés con barra Z', 'Tríceps', 'A', 'Barra', 1], ['tri_overhead', 'Extensión sobre la cabeza en polea', 'Tríceps', 'A', 'Polea', 1],
+  ['tri_frances', 'Press francés con barra Z', 'Tríceps', 'A', 'Barra', 1], ['tri_overhead', 'Extensión sobre la cabeza en polea', 'Tríceps', 'A', 'Polea', 1], ['tri_manc_oh', 'Extensión sobre la cabeza con mancuerna', 'Tríceps', 'A', 'Mancuernas', 1],
   ['tri_cerrado', 'Press cerrado en Smith', 'Tríceps', 'C', 'Smith', 1], ['tri_maq', 'Extensión de tríceps en máquina', 'Tríceps', 'A', 'Máquina', 1],
   ['tri_patada', 'Patada de tríceps', 'Tríceps', 'A', 'Mancuernas', 1], ['tri_banco', 'Fondos en banco', 'Tríceps', 'C', 'Peso corporal', 0],
   ['ant_flex', 'Curl de muñeca con barra', 'Antebrazo', 'A', 'Barra', 1], ['ant_ext', 'Extensión de muñeca con mancuerna', 'Antebrazo', 'A', 'Mancuernas', 1],
@@ -481,10 +481,10 @@ const LEG_V19 = {
 };
 const LEG_GROUPS = ['Cuádriceps', 'Femoral', 'Glúteo', 'Aductores', 'Pantorrilla'];
 const DEF_RT = [
-  {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_z'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
-  {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_cuerda'), T37('tri_overhead'), T37('hom_lat_polea')]},
+  {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_pred'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
+  {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_manc_oh'), T37('tri_overhead'), T37('hom_lat_polea')]},
   {id: 'pl', name: 'Pierna 1', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: LEG_V19.pl().concat([T37('ant_polea'), T37('ant_ext')])},
-  {id: 'sup', name: 'Superior completo', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_polea'), T37('tri_maq')]},
+  {id: 'sup', name: 'Superior completo', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_incl'), T37('tri_overhead')]},
   {id: 'pl2', name: 'Pierna 2', cardio: {min: 20, type: 'Bicicleta', mode: 'cont'}, ex: LEG_V19.pl2().concat([T37('ant_flex'), T37('ant_ext')])}
 ];
 // v13: secuencia de 7 pasos que avanza al entrenar (no va por día de la semana). Cada grupo descansa 3 o 4 días antes de repetirse.
@@ -533,6 +533,7 @@ const PAT = {
   shrug: {n: 'Encogimiento', p: ['trapecio_sup'], s: ['antebrazo_flex'], c: 'Sube los hombros hacia las orejas sin girarlos; pausa arriba y baja hasta estirar por completo.'},
   curl: {n: 'Flexión de codo', p: ['biceps'], s: ['braquial', 'antebrazo_flex'], c: 'Codos fijos a los costados. Baja hasta extender el brazo por completo.'},
   curl_long: {n: 'Flexión de codo con el brazo atrás', p: ['biceps'], s: ['braquial'], c: 'El brazo atrás del tronco estira la cabeza larga del bíceps; baja completo y sin balanceo.'},
+  curl_pred: {n: 'Curl con el brazo apoyado al frente', p: ['biceps', 'braquial'], s: ['antebrazo_flex'], c: 'Banco inclinado a 60–75°: apoya la axila en el borde del respaldo y el brazo sobre él. Baja hasta casi extender el codo sin rebotar y sube sin despegar el brazo; un brazo a la vez.'},
   hammer: {n: 'Curl martillo', p: ['braquial', 'biceps'], s: ['antebrazo_flex'], c: 'Palmas enfrentadas todo el recorrido; codos fijos.'},
   pushdown: {n: 'Extensión de codo hacia abajo', p: ['triceps'], s: ['antebrazo_ext'], c: 'Codos pegados al costado; extiende por completo abajo y sube hasta 90°.'},
   oh_ext: {n: 'Extensión de codo sobre la cabeza', p: ['triceps'], s: [], c: 'Codos apuntando al frente; baja detrás de la cabeza hasta estirar el tríceps (trabaja más la cabeza larga).'},
@@ -559,7 +560,7 @@ const EXPAT = {pec_barra: 'hpress', pec_smith: 'hpress', pec_plano_manc: 'hpress
   hom_militar: 'ohpress', hom_manc: 'ohpress', hom_maq: 'ohpress', hom_lat_manc: 'lateral', hom_lat_polea: 'lateral', hom_lat_maq: 'lateral', hom_post_maq: 'rear', hom_post_polea: 'rear', hom_facepull: 'facepull', hom_frontal: 'front',
   hom_encog: 'shrug', tra_barra: 'shrug', tra_maq: 'shrug', tra_polea: 'shrug',
   bic_barra: 'curl', bic_z: 'curl', bic_manc: 'curl', bic_polea: 'curl', bic_conc: 'curl', bic_incl: 'curl_long', bic_martillo: 'hammer', bic_cuerda: 'hammer',
-  tri_cuerda: 'pushdown', tri_barra_polea: 'pushdown', tri_maq: 'pushdown', tri_patada: 'pushdown', tri_frances: 'oh_ext', tri_overhead: 'oh_ext', tri_cerrado: 'closepress', tri_banco: 'closepress',
+  tri_cuerda: 'pushdown', tri_barra_polea: 'pushdown', tri_maq: 'pushdown', tri_patada: 'pushdown', tri_frances: 'oh_ext', tri_overhead: 'oh_ext', tri_manc_oh: 'oh_ext', bic_pred: 'curl_pred', tri_cerrado: 'closepress', tri_banco: 'closepress',
   ant_flex: 'wristflex', ant_polea: 'wristflex', ant_ext: 'wristext', ant_inv: 'revcurl',
   pie_sentadilla: 'legpush', pie_smith: 'legpush', pie_prensa: 'legpush', pie_hack: 'legpush', pie_bulgara: 'lunge', pie_zancada: 'lunge', pie_ext: 'legext', fem_rumano: 'rdl', fem_rumano_manc: 'rdl', fem_acostado: 'legcurl', fem_sentado: 'legcurl_s',
   glu_hip: 'hipext', glu_patada: 'hipext', glu_abd: 'abduction', adu_maq: 'adduction', pie_ext_recl: 'legext_r', pan_pie: 'calf', pan_sentado: 'calf', pan_prensa: 'calf', abd_polea: 'crunch', abd_maq: 'crunch', abd_colgado: 'legraise'};
@@ -653,7 +654,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.a22 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   if (raw.profile && raw.profile.bari) { if (!Array.isArray(raw.routines)) s.routines = clone(DEF_RT); if (!raw.seq) s.seq = {list: DEF_SEQ.slice(), pos: 0, since: dkey()}; }
   const ds = defaults().settings, rs = raw.settings || {};
@@ -825,6 +826,22 @@ function normalize(raw) {
       if (s.dayDraft && ['pl', 'pl2'].includes(s.dayDraft.rtId)) s.dayDraft = null;
     }
     s.l19 = true;
+  }
+  if (!s.a22) {
+    if (s.profile && s.profile.bari && Array.isArray(s.routines)) {
+      s.routinesBak22 = clone(s.routines);
+      // brazo junto al cuerpo → sobre la cabeza; curl de pie → predicador (Espalda y bíceps) e inclinado (Superior)
+      const SWAP = {pt: [['tri_cuerda', ['tri_manc_oh', 'tri_overhead']], ['tri_barra_polea', ['tri_manc_oh', 'tri_overhead']], ['tri_maq', ['tri_overhead', 'tri_manc_oh']]],
+        sup: [['tri_maq', ['tri_overhead', 'tri_manc_oh']], ['tri_cuerda', ['tri_overhead', 'tri_manc_oh']], ['bic_polea', ['bic_incl', 'bic_pred']], ['bic_z', ['bic_incl', 'bic_pred']]],
+        eb: [['bic_z', ['bic_pred', 'bic_incl']], ['bic_barra', ['bic_pred', 'bic_incl']], ['bic_polea', ['bic_pred', 'bic_incl']]]};
+      let ch = false;
+      s.routines.forEach(rt => {
+        if (!rt || !Array.isArray(rt.ex) || !SWAP[rt.id]) return;
+        SWAP[rt.id].forEach(([from, to]) => { const it = rt.ex.find(i => i && i.exId === from); if (!it) return; const nw = to.find(x => !rt.ex.some(i => i && i.exId === x)); if (nw) { it.exId = nw; ch = true; delete rt.analysis; } });
+      });
+      if (ch && s.dayDraft && ['pt', 'sup', 'eb'].includes(s.dayDraft.rtId)) s.dayDraft = null;
+    }
+    s.a22 = true;
   }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
@@ -2163,7 +2180,7 @@ function swList() {
 // ---- cálculos de rutina ----
 const repSec = t => { const d = String(t || '').match(/\d+/g); return d ? Math.max(2, d.reduce((a, x) => a + +x, 0)) : 3; };
 const avgReps = s => { const m = String(s || '').match(/\d+/g); return m ? m.reduce((a, x) => a + +x, 0) / m.length : 10; };
-const UNI = new Set(['esp_remo_manc', 'bic_conc', 'pie_bulgara', 'pie_zancada']);
+const UNI = new Set(['esp_remo_manc', 'bic_conc', 'bic_pred', 'pie_bulgara', 'pie_zancada']);
 function itemMin(it) {
   const rs = repSec(it.tempo), k = UNI.has(it.exId) ? 2 : 1;
   const tr = it.trans != null ? +it.trans : TRANS;
@@ -3509,7 +3526,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 21</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 22</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
