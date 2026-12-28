@@ -434,6 +434,7 @@ const EXDB_BASE = [
   ['bic_incl', 'Curl inclinado con mancuernas', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_pred', 'Curl predicador con mancuerna en banco inclinado', 'Bíceps', 'A', 'Mancuernas', 1], ['bic_conc', 'Curl concentrado', 'Bíceps', 'A', 'Mancuernas', 1],
   ['tri_cuerda', 'Extensión en polea con cuerda', 'Tríceps', 'A', 'Polea', 1], ['tri_barra_polea', 'Extensión en polea con barra', 'Tríceps', 'A', 'Polea', 1],
   ['tri_frances', 'Press francés con barra Z', 'Tríceps', 'A', 'Barra', 1], ['tri_overhead', 'Extensión sobre la cabeza en polea', 'Tríceps', 'A', 'Polea', 1], ['tri_manc_oh', 'Extensión sobre la cabeza con mancuerna', 'Tríceps', 'A', 'Mancuernas', 1],
+  ['tri_oh_z', 'Extensión sobre la cabeza en polea con barra Z', 'Tríceps', 'A', 'Polea', 1], ['tri_incl_z', 'Jalón de tríceps inclinado con barra Z', 'Tríceps', 'A', 'Polea', 1],
   ['tri_cerrado', 'Press cerrado en Smith', 'Tríceps', 'C', 'Smith', 1], ['tri_maq', 'Extensión de tríceps en máquina', 'Tríceps', 'A', 'Máquina', 1],
   ['tri_patada', 'Patada de tríceps', 'Tríceps', 'A', 'Mancuernas', 1], ['tri_banco', 'Fondos en banco', 'Tríceps', 'C', 'Peso corporal', 0],
   ['ant_flex', 'Curl de muñeca con barra', 'Antebrazo', 'A', 'Barra', 1], ['ant_ext', 'Extensión de muñeca con mancuerna', 'Antebrazo', 'A', 'Mancuernas', 1],
@@ -480,12 +481,15 @@ const LEG_V19 = {
   pl2: () => [B37('pie_hack'), B37('fem_sentado'), B37('adu_maq'), B37('glu_abd'), B37('pan_prensa')]
 };
 const LEG_GROUPS = ['Cuádriceps', 'Femoral', 'Glúteo', 'Aductores', 'Pantorrilla'];
+// v23: cardio de tus rutinas para la meta de grasa: caminadora a ritmo fijo (gasto calculable con la ecuación de caminata del ACSM).
+const CW = () => ({min: 30, type: 'Caminadora inclinada', mode: 'cont', note: '4.8 km/h e inclinación 12 %'});
+const WALK = {min: 90, note: '4.8 km/h e inclinación 12 %'};
 const DEF_RT = [
-  {id: 'eb', name: 'Espalda y bíceps', cardio: {min: 20, type: 'Bicicleta', mode: 'i3090'}, ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_pred'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
-  {id: 'pt', name: 'Pecho y tríceps', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_manc_oh'), T37('tri_overhead'), T37('hom_lat_polea')]},
-  {id: 'pl', name: 'Pierna 1', cardio: {min: 20, type: 'Escaladora', mode: 'cont'}, ex: LEG_V19.pl().concat([T37('ant_polea'), T37('ant_ext')])},
-  {id: 'sup', name: 'Superior completo', cardio: {min: 20, type: 'Caminadora inclinada', mode: 'i12'}, ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_incl'), T37('tri_overhead')]},
-  {id: 'pl2', name: 'Pierna 2', cardio: {min: 20, type: 'Bicicleta', mode: 'cont'}, ex: LEG_V19.pl2().concat([T37('ant_flex'), T37('ant_ext')])}
+  {id: 'eb', name: 'Espalda y bíceps', cardio: CW(), ex: [B37('esp_jalon'), B37('esp_remo_maq'), T37('esp_remo_polea'), T37('bic_pred'), T37('bic_martillo'), T37('hom_post_maq'), T37('hom_lat_maq')]},
+  {id: 'pt', name: 'Pecho y tríceps', cardio: CW(), ex: [B37('pec_incl_smith'), B37('pec_maq'), T37('pec_cruce'), T37('tri_oh_z'), T37('tri_incl_z'), T37('hom_lat_polea')]},
+  {id: 'pl', name: 'Pierna 1', cardio: CW(), ex: LEG_V19.pl().concat([T37('ant_polea'), T37('ant_ext')])},
+  {id: 'sup', name: 'Superior completo', cardio: CW(), ex: [B37('pec_incl_maq'), B37('esp_jalon_neutro'), B37('hom_maq'), T37('hom_lat_manc'), T37('hom_facepull'), T37('bic_incl'), T37('tri_oh_z')]},
+  {id: 'pl2', name: 'Pierna 2', cardio: CW(), ex: LEG_V19.pl2().concat([T37('ant_flex'), T37('ant_ext')])}
 ];
 // v13: secuencia de 7 pasos que avanza al entrenar (no va por día de la semana). Cada grupo descansa 3 o 4 días antes de repetirse.
 const DEF_SEQ = ['eb', 'pt', 'rest', 'pl', 'sup', 'rest', 'pl2'];
@@ -536,6 +540,8 @@ const PAT = {
   curl_pred: {n: 'Curl con el brazo apoyado al frente', p: ['biceps', 'braquial'], s: ['antebrazo_flex'], c: 'Banco inclinado a 60–75°: apoya la axila en el borde del respaldo y el brazo sobre él. Baja hasta casi extender el codo sin rebotar y sube sin despegar el brazo; un brazo a la vez.'},
   hammer: {n: 'Curl martillo', p: ['braquial', 'biceps'], s: ['antebrazo_flex'], c: 'Palmas enfrentadas todo el recorrido; codos fijos.'},
   pushdown: {n: 'Extensión de codo hacia abajo', p: ['triceps'], s: ['antebrazo_ext'], c: 'Codos pegados al costado; extiende por completo abajo y sube hasta 90°.'},
+  oh_polea: {n: 'Extensión sobre la cabeza de espaldas a la polea', p: ['triceps'], s: [], c: 'Polea alta con barra Z. De espaldas a la polea, un pie adelante y el tronco inclinado al frente. Los brazos quedan junto a la cabeza toda la serie: baja la barra detrás de la cabeza hasta sentir el estiramiento y extiende al frente sin mover los codos.'},
+  pushdown_incl: {n: 'Extensión de codo hacia abajo con el tronco inclinado', p: ['triceps'], s: ['antebrazo_ext'], c: 'Polea alta con barra Z. Da un paso atrás e inclina el tronco unos 45°, con los codos un poco al frente del cuerpo. Arranca con la barra a la altura de la cara (codo bien doblado) y extiende hasta los muslos; regresa lento sin que los codos se vayan hacia atrás.'},
   oh_ext: {n: 'Extensión de codo sobre la cabeza', p: ['triceps'], s: [], c: 'Codos apuntando al frente; baja detrás de la cabeza hasta estirar el tríceps (trabaja más la cabeza larga).'},
   closepress: {n: 'Press cerrado', p: ['triceps', 'pecho'], s: ['deltoide_ant'], c: 'Manos a la anchura de los hombros y codos cerca del cuerpo.'},
   wristflex: {n: 'Flexión de muñeca', p: ['antebrazo_flex'], s: [], c: 'Antebrazos apoyados, palmas arriba; baja la barra hasta los dedos y sube flexionando la muñeca.'},
@@ -560,7 +566,7 @@ const EXPAT = {pec_barra: 'hpress', pec_smith: 'hpress', pec_plano_manc: 'hpress
   hom_militar: 'ohpress', hom_manc: 'ohpress', hom_maq: 'ohpress', hom_lat_manc: 'lateral', hom_lat_polea: 'lateral', hom_lat_maq: 'lateral', hom_post_maq: 'rear', hom_post_polea: 'rear', hom_facepull: 'facepull', hom_frontal: 'front',
   hom_encog: 'shrug', tra_barra: 'shrug', tra_maq: 'shrug', tra_polea: 'shrug',
   bic_barra: 'curl', bic_z: 'curl', bic_manc: 'curl', bic_polea: 'curl', bic_conc: 'curl', bic_incl: 'curl_long', bic_martillo: 'hammer', bic_cuerda: 'hammer',
-  tri_cuerda: 'pushdown', tri_barra_polea: 'pushdown', tri_maq: 'pushdown', tri_patada: 'pushdown', tri_frances: 'oh_ext', tri_overhead: 'oh_ext', tri_manc_oh: 'oh_ext', bic_pred: 'curl_pred', tri_cerrado: 'closepress', tri_banco: 'closepress',
+  tri_cuerda: 'pushdown', tri_barra_polea: 'pushdown', tri_maq: 'pushdown', tri_patada: 'pushdown', tri_frances: 'oh_ext', tri_overhead: 'oh_ext', tri_manc_oh: 'oh_ext', tri_oh_z: 'oh_polea', tri_incl_z: 'pushdown_incl', bic_pred: 'curl_pred', tri_cerrado: 'closepress', tri_banco: 'closepress',
   ant_flex: 'wristflex', ant_polea: 'wristflex', ant_ext: 'wristext', ant_inv: 'revcurl',
   pie_sentadilla: 'legpush', pie_smith: 'legpush', pie_prensa: 'legpush', pie_hack: 'legpush', pie_bulgara: 'lunge', pie_zancada: 'lunge', pie_ext: 'legext', fem_rumano: 'rdl', fem_rumano_manc: 'rdl', fem_acostado: 'legcurl', fem_sentado: 'legcurl_s',
   glu_hip: 'hipext', glu_patada: 'hipext', glu_abd: 'abduction', adu_maq: 'adduction', pie_ext_recl: 'legext_r', pan_pie: 'calf', pan_sentado: 'calf', pan_prensa: 'calf', abd_polea: 'crunch', abd_maq: 'crunch', abd_colgado: 'legraise'};
@@ -654,7 +660,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.a22 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.a22 = d.t23 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   if (raw.profile && raw.profile.bari) { if (!Array.isArray(raw.routines)) s.routines = clone(DEF_RT); if (!raw.seq) s.seq = {list: DEF_SEQ.slice(), pos: 0, since: dkey()}; }
   const ds = defaults().settings, rs = raw.settings || {};
@@ -842,6 +848,23 @@ function normalize(raw) {
       if (ch && s.dayDraft && ['pt', 'sup', 'eb'].includes(s.dayDraft.rtId)) s.dayDraft = null;
     }
     s.a22 = true;
+  }
+  if (!s.t23) {
+    if (s.profile && s.profile.bari && Array.isArray(s.routines)) {
+      s.routinesBak23 = clone(s.routines);
+      const TRI = new Set(EXDB_BASE.concat(s.customEx || []).filter(e => e && e.g === 'Tríceps').map(e => e.id));
+      const TO = {pt: ['tri_oh_z', 'tri_incl_z'], sup: ['tri_oh_z']};
+      let ch = false;
+      s.routines.forEach(rt => {
+        if (!rt || !Array.isArray(rt.ex) || !TO[rt.id]) return;
+        const want = TO[rt.id].filter(x => !rt.ex.some(i => i && i.exId === x));
+        rt.ex.forEach(it => { if (!want.length || !it || !TRI.has(it.exId) || TO[rt.id].includes(it.exId)) return; it.exId = want.shift(); ch = true; delete rt.analysis; });
+      });
+      s.routines.forEach(rt => { if (rt && ['eb', 'pt', 'pl', 'sup', 'pl2'].includes(rt.id)) rt.cardio = Object.assign(CW(), {min: Math.max(30, Math.round(num(rt.cardio && rt.cardio.min)) || 0)}); });
+      s.walkPlan = Object.assign({}, WALK);
+      if (ch && s.dayDraft && ['pt', 'sup'].includes(s.dayDraft.rtId)) s.dayDraft = null;
+    }
+    s.t23 = true;
   }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
@@ -2541,7 +2564,7 @@ function dayList(rt) {
   return '<div class="small mute" style="margin-top:8px">Pesas ~' + Math.round(lift) + ' min' + (on ? ' con superseries' : '') + ' + cardio ' + cmin + ' min = ~' + Math.round(lift + cmin) + ' min</div>' +
     (isBari() ? '<button class="btn full ' + (on ? 'pri' : 'ghost') + '" style="margin-top:10px" data-act="d-ss" aria-pressed="' + on + '"' + (np ? '' : ' disabled') + '>' + (on ? 'Superseries activadas: quitar' : 'Superseries por equipo (gym vacío)') + '</button>' +
     '<div class="small mute" style="margin-top:4px">' + (np ? (on ? pl(np) + ' por equipo, sin 3/7; ahorras ~' : 'Se arman ' + pl(np) + ' con el mismo equipo (sin 3/7: ' + SS.sets + ' rondas de ' + SS.reps + '); ahorras ~') + Math.round(plain - liftMin(ord, true)) + ' min.' : 'Hoy no hay dos ejercicios con el mismo equipo para juntar.') + '</div>' : '') +
-    '<div class="dlist">' + body + (rt.cardio ? '<div class="dli"><div class="dtx"><b>Cardio: ' + esc(rt.cardio.type) + '</b><span>' + esc(rt.cardio.min) + ' min, libre; lo saltas dentro de la sesión.</span></div></div>' : '') + '</div>';
+    '<div class="dlist">' + body + (rt.cardio ? '<div class="dli"><div class="dtx"><b>Cardio: ' + esc(rt.cardio.type) + '</b><span>' + esc(rt.cardio.min) + ' min' + (rt.cardio.note ? ' a ' + esc(rt.cardio.note) : '') + ', libre; lo saltas dentro de la sesión.</span></div></div>' : '') + '</div>';
 }
 const dayRt = () => S.routines.find(r => r.id === selRt);
 function openDaySwap(k) {
@@ -2819,8 +2842,9 @@ function seqHead(nx, rt) {
   const lead = !due ? 'Hoy ya cumpliste. Mañana: ' + seqName(st) + '.' : rested ? 'Hoy descansaste. Mañana te toca: ' + seqName(st) + '.' :
     st === 'rest' ? 'Hoy toca descanso. Después: ' + nextTr + '. Si de todos modos entrenas ' + nextTr + ', cuenta como ese paso.' :
     'Si hoy no vas, mañana te sigue tocando lo mismo.';
+  const walk = isBari() && S.walkPlan && due && (rested || st === 'rest') ? '<div class="alert info" style="margin:6px 0">Descanso de pesas, no de cardio: caminata de ' + esc(S.walkPlan.min) + ' min a ' + esc(S.walkPlan.note) + ' (puede ser en 2 bloques).</div>' : '';
   const title = rt && due && st === rt.id ? 'Hoy toca: ' + esc(rt.name) : rt ? esc(rt.name) : due && st === 'rest' ? 'Hoy toca descanso' : 'Elige qué entrenas';
-  return '<div class="row between" style="flex-wrap:nowrap"><span class="tag">Paso ' + (q.pos + 1) + ' de ' + L + (due ? '' : ', mañana') + '</span></div><h2 style="margin-top:6px">' + title + '</h2><div class="small mute" style="margin-bottom:6px">' + lead + '</div>' + restBtn() + seqStrip();
+  return '<div class="row between" style="flex-wrap:nowrap"><span class="tag">Paso ' + (q.pos + 1) + ' de ' + L + (due ? '' : ', mañana') + '</span></div><h2 style="margin-top:6px">' + title + '</h2><div class="small mute" style="margin-bottom:6px">' + lead + '</div>' + walk + restBtn() + seqStrip();
 }
 function planCard() {
   if (!S.seq || !Array.isArray(S.seq.list)) S.seq = Object.assign({list: DEF_SEQ.slice()}, seqFromLast(DEF_SEQ, S.workouts));
@@ -3208,6 +3232,7 @@ function cardioCard() {
   const c = S.cur.cardio, st = cardioState(Date.now());
   if (c.skip) return '<div class="card" id="cardio-card"><div class="row between"><h3>Cardio</h3><span class="tag">Saltado hoy</span></div><button class="btn sm full" style="margin-top:10px" data-act="cardio-unskip">Deshacer</button></div>';
   return '<div class="card" id="cardio-card"><div class="row between"><h3>Cardio</h3><span class="small mute">' + fmt(num(c.done)) + ' de ' + fmt(c.min) + ' min</span></div>' +
+    (c.note ? '<div class="small" style="margin-top:4px"><b>Ritmo:</b> ' + esc(c.note) + ', continuo.</div>' : '') +
     (st ? '' : '<div class="mot">' + esc(fraseDia('cardio')) + '</div><div class="small mute" style="margin-top:4px">Si completas el tiempo, la próxima vez de esta rutina sube 1 min, mientras la sesión quepa en ' + MAX_SESSION + ' min.</div>') +
     (st ? '<div class="cclock" id="cclock">' + mmss(st.left * 1000) + '</div><div class="cphase' + (st.strong ? ' strong' : '') + '" id="cphase">' + esc(st.label) + '</div><div class="cmot" id="cmot">' + esc(cardioMot(st)) + '</div><button class="btn big" style="margin-top:10px" data-act="cardio-stop">Terminar cardio</button>'
         : '<div class="grid2" style="margin-top:10px"><div><label class="f" for="c-type">Equipo</label><select id="c-type" data-cf="type">' + CARDIO_TYPES.map(t => '<option' + (t === c.type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div><div><label class="f" for="c-min">Minutos</label><input type="number" inputmode="numeric" min="1" id="c-min" data-cf="min" value="' + esc(c.min) + '"></div></div>' +
@@ -3526,7 +3551,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 22</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 23</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
@@ -3848,8 +3873,8 @@ document.addEventListener('input', e => {
     const k = el.dataset.rt;
     if (k === 'name') rtDraft.name = el.value;
     else if (k === 'cmin') rtDraft.cardio.min = num(el.value);
-    else if (k === 'ctype') rtDraft.cardio.type = el.value;
-    else if (k === 'cmode') rtDraft.cardio.mode = el.value;
+    else if (k === 'ctype') { rtDraft.cardio.type = el.value; if (el.value !== 'Caminadora inclinada') delete rtDraft.cardio.note; }
+    else if (k === 'cmode') { rtDraft.cardio.mode = el.value; if (el.value !== 'cont') delete rtDraft.cardio.note; }
     else { const box = el.closest('.tpl-ex'), it = box && rtDraft.ex[+box.dataset.i]; if (it) it[k] = (k === 'sets' || k === 'rest') ? num(el.value) : el.value; }
     const dd = $('#rt-dur'); if (dd) dd.innerHTML = rtDurText(rtDraft); const ck = $('#rt-chk'); if (ck) ck.innerHTML = alertsHTML(rtChecks(rtDraft), false);
     if (k !== 'ctype' && k !== 'cmode') scheduleAn(); return;
@@ -3862,7 +3887,7 @@ document.addEventListener('input', e => {
   }
   if (el.dataset && el.dataset.w37) { const it = S.cur && S.cur.ex.find(x => x.id === el.dataset.w37); if (it) { it.w37 = el.value; save(); } return; }
   if (el.dataset && el.dataset.orm) { const it = S.cur && S.cur.ex.find(x => x.id === el.dataset.orm); if (it) { const k = nkey(it.name), v = num(el.value); if (v > 0) { S.orm[k] = r1(v); S.ormU[k] = it.u; } else delete S.orm[k]; save(); } return; }
-  if (el.dataset && el.dataset.cf && S.cur) { S.cur.cardio[el.dataset.cf] = el.dataset.cf === 'min' ? num(el.value) : el.value; save(); return; }
+  if (el.dataset && el.dataset.cf && S.cur) { S.cur.cardio[el.dataset.cf] = el.dataset.cf === 'min' ? num(el.value) : el.value; if ((el.dataset.cf === 'type' && el.value !== 'Caminadora inclinada') || (el.dataset.cf === 'mode' && el.value !== 'cont')) { delete S.cur.cardio.note; const cc = $('#cardio-card'); if (cc) cc.outerHTML = cardioCard(); } save(); return; }
   if (el.id === 'pk-q') { pickQ = el.value; clearTimeout(srchT); srchT = setTimeout(() => { const l = $('#pk-list'); if (l) l.innerHTML = pickList(); }, 150); return; }
   if (el.id === 'freq') { S.settings.freq = +el.value; save(); renderEx(); return; }
   if (el.id === 'auto-coach') { S.settings.autoCoach = el.checked; save(); return; }
