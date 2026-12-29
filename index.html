@@ -660,7 +660,7 @@ function defaults() {
 }
 function normalize(raw) {
   const d = defaults();
-  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.a22 = d.t23 = d.o24 = d.gdlAsked = true; return d; }
+  if (!raw || typeof raw !== 'object') { d.seq13 = d.fa12 = d.unhide11 = d.gdl14 = d.u15 = d.r16 = d.p17 = d.k18 = d.l19 = d.a22 = d.t23 = d.o24 = d.g25 = d.gdlAsked = true; return d; }
   const s = Object.assign(d, raw);
   if (raw.profile && raw.profile.bari) { if (!Array.isArray(raw.routines)) s.routines = clone(DEF_RT); if (!raw.seq) s.seq = {list: DEF_SEQ.slice(), pos: 0, since: dkey()}; }
   const ds = defaults().settings, rs = raw.settings || {};
@@ -870,6 +870,11 @@ function normalize(raw) {
     // v24: Fabián decidió (28 dic 2026) dejar un solo scoop de Carnivor al día en vez de dos.
     if (s.profile && s.profile.bari && s.settings && num(s.settings.tomas) > 1) { s.tomasBak24 = s.settings.tomas; s.settings.tomas = 1; }
     s.o24 = true;
+  }
+  if (!s.g25) {
+    // v25: plan de grasa de Fabián desde el 28 dic 2026 (regreso al gym y a la dieta), meta 1.5 kg por semana.
+    if (s.profile && s.profile.bari && !s.fatPlan) s.fatPlan = {start: '2026-12-28', goal: 1.5, adj: []};
+    s.g25 = true;
   }
   if (!s.block || typeof s.block !== 'object' || !s.block.start) s.block = newBlock();
   if (!Array.isArray(s.makeup)) s.makeup = [];
@@ -1328,6 +1333,7 @@ function dropCharts() { while (ROS.length) ROS.pop().disconnect(); }
 /* ============ render general ============ */
 function render() {
   dropCharts();
+  if (!render.fat) { render.fat = 1; const a = fatAdjust(); if (a && a.to > a.from) setTimeout(() => toast('Vas a ' + (+a.rate).toFixed(2) + ' kg por semana: la caminata de tus descansos sube a ' + a.to + ' min.'), 600); }
   const hd = (curK() !== dkey() ? 'anotando en ayer: ' : '') + kdate(curK()).toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
   $('#hdate').textContent = hd.charAt(0).toUpperCase() + hd.slice(1);
   const nx = nextRoutine();
@@ -1379,6 +1385,61 @@ function applyCalc(silent) {
   if (!silent) toast('Metas calculadas: ' + c.prot + ' g de proteína, ' + c.kcal + ' kcal.');
   return true;
 }
+// ---- v25: gasto real con tu peso y lo que comes ----
+const FAT_KCAL = 7700, WALK_MAX = 150, WALK_KMH = 4.8, WALK_GRADE = 0.12;
+// ACSM, caminata: VO2 neto (ml/kg/min) = 0.1 × velocidad (m/min) + 1.8 × velocidad × pendiente; kcal/min = VO2 × kg ÷ 200.
+const walkKcalMin = kg => (0.1 * WALK_KMH * 1000 / 60 + 1.8 * WALK_KMH * 1000 / 60 * WALK_GRADE) * kg / 200;
+function realTDEE() {
+  const fp = S.fatPlan; if (!fp || !fp.start) return null;
+  const end = addDays(dkey(), -1), from = [addDays(fp.start, 7), addDays(dkey(), -28)].sort().pop();
+  const W = S.body.filter(x => x && x.d >= from && x.d <= end && num(x.kg) > 0 && !eventOn(x.d)).sort((a, b) => a.d < b.d ? -1 : 1);
+  const span = W.length > 1 ? Math.round((kdate(W[W.length - 1].d) - kdate(W[0].d)) / 864e5) : 0;
+  const first = addDays(fp.start, 21);
+  if (W.length < 8 || span < 14) return {ready: false, nW: W.length, span, from, first};
+  const t0 = kdate(W[0].d).getTime(), xs = W.map(x => Math.round((kdate(x.d).getTime() - t0) / 864e5)), ys = W.map(x => num(x.kg));
+  const mx = xs.reduce((a, v) => a + v, 0) / xs.length, my = ys.reduce((a, v) => a + v, 0) / ys.length;
+  const slope = xs.reduce((a, v, i) => a + (v - mx) * (ys[i] - my), 0) / xs.reduce((a, v) => a + (v - mx) * (v - mx), 0);
+  const plan = Math.round(menuPlan().tot.kcal), goalK = num(S.settings.goals && S.settings.goals.kcal) || 1800;
+  let n = 0, logged = 0, sum = 0;
+  for (let k = W[0].d; k <= W[W.length - 1].d; k = addDays(k, 1)) {
+    if (eventOn(k)) continue;
+    const t = totals(k).kcal; n++;
+    if (t >= 0.6 * goalK) { sum += t; logged++; } else sum += plan;
+  }
+  const intake = sum / Math.max(1, n), rate = -slope * 7, kgNow = my + slope * (xs[xs.length - 1] - mx);
+  return {ready: true, tdee: intake - slope * FAT_KCAL, rate, intake, logged, n, nW: W.length, span, from, plan, kgNow, goal: num(fp.goal) || 1.5,
+    gap: Math.max(0, ((num(fp.goal) || 1.5) - rate) * FAT_KCAL / 7)};
+}
+// Una vez por semana: si vas por debajo de la meta, sube la caminata de los 2 días de descanso (nunca la baja).
+function fatAdjust() {
+  if (!isBari() || !S.fatPlan || !S.walkPlan) return null;
+  const fp = S.fatPlan, today = dkey(), adj = fp.adj || [], last = adj.length ? adj[adj.length - 1].d : null;
+  if (last && addDays(last, 7) > today) return null;
+  const r = realTDEE(); if (!r || !r.ready) return null;
+  const from = Math.round(num(S.walkPlan.min)) || 90, km = walkKcalMin(r.kgNow);
+  let to = from;
+  if (r.gap > 0) to = Math.min(WALK_MAX, Math.max(from, Math.round((from + r.gap * 7 / 2 / km) / 5) * 5));
+  const left = Math.max(0, Math.round(r.gap - (to - from) * 2 * km / 7));
+  const a = {d: today, from, to, rate: Math.round(r.rate * 100) / 100, tdee: Math.round(r.tdee), gap: Math.round(r.gap), left};
+  fp.adj = adj.concat([a]).slice(-26); S.walkPlan.min = to; save();
+  return a;
+}
+function fatCard() {
+  if (!isBari() || !S.fatPlan) return '';
+  const r = realTDEE(), fp = S.fatPlan, a = (fp.adj || []).slice(-1)[0], dd = k => sday(kdate(k), {day: 'numeric', month: 'long'});
+  let h = '<div class="card" id="fat-card"><h2>Gasto real</h2>';
+  if (!r || !r.ready) {
+    h += '<div class="small">Se calcula con tu peso de cada día y lo que comes. Pésate diario, en ayunas y después de ir al baño.</div>' +
+      '<div class="small mute" style="margin-top:6px">La primera semana no cuenta porque lo que baja es agua. Cuentan los pesajes desde el ' + dd(addDays(fp.start, 7)) + ': llevas ' + (r ? r.nW : 0) + ' de 8, en ' + (r ? r.span : 0) + ' de 14 días. Primera estimación: ' + dd(r ? r.first : addDays(fp.start, 21)) + '.</div>';
+  } else {
+    h += '<div class="kpi"><div><b>' + Math.round(r.tdee).toLocaleString('es-MX') + '</b><span>kcal que gastas al día</span></div><div><b>' + r.rate.toFixed(2) + ' kg</b><span>Bajas por semana</span></div><div><b>' + Math.round(r.intake).toLocaleString('es-MX') + '</b><span>kcal que comes al día</span></div></div>' +
+      '<div class="small mute" style="margin-top:6px">' + r.nW + ' pesajes en ' + r.span + ' días. Comida: ' + r.logged + ' de ' + r.n + ' días registrados; los demás cuentan con tu menú (' + r.plan.toLocaleString('es-MX') + ' kcal). Gasto real = lo que comes + lo que bajas × 7,700 kcal por kg.</div>' +
+      '<div class="alert ' + (r.gap > 0 ? 'warn' : 'ok') + '" style="margin-top:8px">' + (r.gap > 0 ? 'Para ' + fmt(r.goal) + ' kg por semana te faltan ' + Math.round(r.gap).toLocaleString('es-MX') + ' kcal al día.' : 'Vas a tu meta de ' + fmt(r.goal) + ' kg por semana o más rápido.') + '</div>';
+  }
+  if (S.walkPlan) h += '<div class="small" style="margin-top:8px"><b>Caminata en tus descansos:</b> ' + esc(S.walkPlan.min) + ' min a ' + esc(S.walkPlan.note) + '.' +
+    (a ? ' Ajuste del ' + dd(a.d) + ': ' + (a.to > a.from ? 'de ' + a.from + ' a ' + a.to + ' min' : 'sin cambio') + ' (ibas a ' + (+a.rate).toFixed(2) + ' kg por semana).' + (a.left > 0 ? ' Con el tope de ' + WALK_MAX + ' min todavía faltan ' + a.left.toLocaleString('es-MX') + ' kcal al día; eso ya es de comida y lo decide tu nutriólogo.' : '') : ' Se revisa cada 7 días con tus datos.') + '</div>';
+  return h + '</div>';
+}
 function weightTrend() {
   const b = S.body.slice().sort((x, y) => x.d < y.d ? -1 : 1).filter(x => !eventOn(x.d)); if (b.length < 2) return null;
   const now = Date.now(), wk = d => (now - kdate(d).getTime()) / 864e5;
@@ -1413,6 +1474,7 @@ function reviewContext(reason) {
   if (c) s += 'RITMO OBJETIVO DE PESO: ' + c.rate[0] + ' a ' + c.rate[1] + '% por semana.\n';
   if (c) s += 'CÁLCULO DE LA APP: IMC ' + fmt(c.imc) + ', peso de referencia ' + fmt(c.ref) + ' kg, ' + c.bmr + ' kcal basales, gasto estimado ' + c.tdee + ' kcal, proteína calculada ' + c.prot + ' g, ' + c.kcal + ' kcal. ' + c.why + '\n';
   s += 'METAS ACTUALES (' + ({calc: 'calculadas por la app', claude: 'ajustadas por ti', manual: 'fijadas a mano', nutri: 'fijadas por su nutriólogo, obligatorias: no propongas cambiarlas'}[S.settings.goalSrc] || 'iniciales') + '): proteína ' + g.prot + ' g, ' + g.kcal + ' kcal, carbs ' + g.carb + ' g, grasa ' + g.fat + ' g, agua ' + g.water + ' ml.\n';
+  { const rr = isBari() ? realTDEE() : null; if (rr && rr.ready) s += 'GASTO REAL (sus datos desde la 2a semana del plan): ' + Math.round(rr.tdee) + ' kcal/día; baja ' + rr.rate.toFixed(2) + ' kg/semana; come ' + Math.round(rr.intake) + ' kcal/día; meta ' + rr.goal + ' kg/semana; caminata de descanso ' + (S.walkPlan ? S.walkPlan.min : 0) + ' min.\n'; }
   s += 'TENDENCIA DE PESO (sin días de eventos): ' + (wt ? 'promedio 7 días ' + fmt(wt.now) + ' kg vs ' + fmt(wt.prev) + ' kg la semana previa (' + (wt.pct > 0 ? '+' : '') + wt.pct.toFixed(2) + '% semanal)' : 'datos insuficientes') + '. Registros: ' + S.body.slice(-12).map(b => b.d + ' ' + b.kg + ' kg' + (b.waist ? ' cintura ' + b.waist : '') + (b.arm ? ' brazo ' + b.arm : '')).join(', ') + '.\n';
   s += 'CONSUMO ÚLTIMOS 14 DÍAS (fecha: proteína g, kcal, agua ml): ' + lastDays(14).map(k => { const t = totals(k); return k.slice(5) + ': ' + fmt(t.prot) + ', ' + Math.round(t.kcal) + ', ' + Math.round(t.water); }).join('; ') + '.\n';
   s += 'ENTRENAMIENTO ÚLTIMOS 14 DÍAS: ' + (S.workouts.filter(w => Date.now() - w.start < 14 * 864e5).map(w => { const st = wStats(w); return new Date(w.start).toLocaleDateString('es-MX') + ' ' + w.name + ' (' + st.sets + ' series, ' + st.vol + ' kg' + (st.cardio ? ', cardio ' + st.cardio + ' min' : '') + ')'; }).join('; ') || 'sin sesiones') + '.\n';
@@ -3535,7 +3597,7 @@ function renderCoach() {
     h += '<div class="card"><h2>Peso corporal</h2><form id="bodyf" class="grid3" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end">' + fld('b-kg', 'Peso de hoy (kg)', today ? today.kg : '') + fld('b-waist', 'Cintura (cm)', today && today.waist ? today.waist : '') + fld('b-arm', 'Brazo (cm)', today && today.arm ? today.arm : '') + '<button class="btn pri" type="submit">Guardar</button></form>' +
       (body.length ? '<div class="kpi"><div><b>' + fmt(bl.kg) + ' kg</b><span>Último registro, ' + sday(kdate(bl.d)) + '</span></div><div><b>' + (body.length > 1 ? (bl.kg - bf.kg > 0 ? '+' : '') + fmt(bl.kg - bf.kg) + ' kg' : '—') + '</b><span>Cambio desde ' + sday(kdate(bf.d)) + '</span></div><div><b>' + (bl.waist ? fmt(bl.waist) + ' cm' : '—') + '</b><span>Cintura</span></div></div><div class="fig" id="fig-body"></div>' +
         '<ul class="res-l">' + body.slice(-5).reverse().map(b => '<li class="row between" style="padding:8px 0"><span>' + sday(kdate(b.d), {weekday: 'short', day: 'numeric', month: 'short'}) + '</span><span class="row"><b class="num" style="font-size:20px">' + fmt(b.kg) + ' kg</b>' + (b.waist ? '<span class="small mute">' + fmt(b.waist) + ' cm</span>' : '') + '<button class="ib" aria-label="Borrar registro" data-act="body-del" data-d="' + b.d + '">' + ICON.del + '</button></span></li>').join('') + '</ul>' : '<div class="empty" style="margin-top:8px">Registra tu peso para ver la tendencia.</div>') + '</div>' +
-      '<div class="card"><h2>Proteína, 14 días</h2><div class="kpi"><div><b>' + fmt(avgP) + ' g</b><span>Promedio últimos 7 días</span></div><div><b>' + met + ' de 7</b><span>Días con la meta cumplida</span></div><div><b>' + fmt(g.prot) + ' g</b><span>Meta diaria</span></div></div><div class="fig" id="fig-prot"></div></div>' +
+      fatCard() + '<div class="card"><h2>Proteína, 14 días</h2><div class="kpi"><div><b>' + fmt(avgP) + ' g</b><span>Promedio últimos 7 días</span></div><div><b>' + met + ' de 7</b><span>Días con la meta cumplida</span></div><div><b>' + fmt(g.prot) + ' g</b><span>Meta diaria</span></div></div><div class="fig" id="fig-prot"></div></div>' +
       '<div class="card"><h2>Hidratación, 14 días</h2><div class="kpi"><div><b>' + Math.round(avgW).toLocaleString('es-MX') + ' ml</b><span>Promedio últimos 7 días</span></div><div><b>' + last7.filter(x => x.water >= g.water).length + ' de 7</b><span>Días con la meta cumplida</span></div><div><b>' + g.water.toLocaleString('es-MX') + ' ml</b><span>Meta diaria</span></div></div><div class="fig" id="fig-h2o"></div></div>';
   } else {
     const g = S.settings.goals, th = S.settings.thr, sc = S.settings.scoop, mode = aiMode();
@@ -3556,7 +3618,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 24</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 25</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
