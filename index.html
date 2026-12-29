@@ -1169,9 +1169,30 @@ async function askAI({system, messages, image, maxTokens = 1200}) {
     if (res.status === 400 && /credit/i.test(m)) throw new Error('Tu cuenta de la API no tiene saldo. Recarga créditos en platform.claude.com/settings/billing.');
     throw new Error('Error de la API: ' + m);
   }
+  // v26: si la respuesta se cortó por el límite de tokens, se repite una vez con el triple (tope 8000).
+  if (data && data.stop_reason === 'max_tokens' && maxTokens < 8000) return askAI({system, messages, image, maxTokens: Math.min(8000, maxTokens * 3)});
   return (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
 }
-function parseJSON(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('Claude no devolvió datos legibles. Intenta de nuevo.'); return JSON.parse(t.slice(a, b + 1)); }
+// v26: JSON cortado: se queda hasta el último objeto completo y se cierran los corchetes que faltan.
+function closeJSON(t) {
+  const st = []; let inS = false, es = false, last = -1, lastSt = null;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inS) { if (es) es = false; else if (c === '\\') es = true; else if (c === '"') inS = false; continue; }
+    if (c === '"') inS = true;
+    else if (c === '{' || c === '[') st.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') { st.pop(); if (c === '}' && st.length) { last = i; lastSt = st.slice(); } }
+  }
+  return last < 0 ? null : t.slice(0, last + 1) + lastSt.reverse().join('');
+}
+function parseJSON(t) {
+  t = String(t || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('Claude no devolvió datos legibles. Intenta de nuevo.');
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {}
+  const r = closeJSON(t.slice(a));
+  if (r) { try { const j = JSON.parse(r); if (j && typeof j === 'object') { j._cut = true; return j; } } catch (e) {} }
+  throw new Error('La respuesta de Claude llegó incompleta. Toca el botón otra vez.');
+}
 function aiErr(e) { return e.message === 'NO_KEY' ? 'Falta tu API key de Claude. Agrégala en Coach → Ajustes → Conexión con Claude.' : e.message; }
 
 /* ============ alertas bariátricas ============ */
@@ -1799,9 +1820,9 @@ async function describeMeal() {
   desc.busy = true; desc.err = ''; renderNut();
   try { await loadDB(); } catch (e) {}
   try {
-    const txt = await askAI({system: descSystem(), messages: [{role: 'user', content: 'Comí: ' + text}], maxTokens: 1500});
+    const txt = await askAI({system: descSystem(), messages: [{role: 'user', content: 'Comí: ' + text}], maxTokens: 4000});
     const j = parseJSON(txt);
-    desc.note = j.nota || '';
+    desc.note = (j._cut ? 'La respuesta de Claude llegó cortada: revisa que estén todos tus alimentos y agrega con + los que falten. ' : '') + (j.nota || '');
     desc.items = (j.items || []).map(it => {
       const g = Math.max(0, num(it.gramos));
       let f = it.ndb && CURBY.has(+it.ndb) ? food(+it.ndb) : null, cands = [];
@@ -3618,7 +3639,7 @@ function renderCoach() {
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Umbrales de alertas</h3></summary><form id="thrf" style="margin-top:8px"><div class="grid2">' + fld('t-sw', 'Azúcar: precaución desde (g)', th.sugarWarn) + fld('t-sm', 'Azúcar: riesgo de dumping desde (g)', th.sugarMax) + fld('t-fat', 'Grasa máxima por porción (g)', th.fatWarn) + fld('t-caf', 'Cafeína máxima por porción (mg)', th.caf) + '</div><p class="small mute">Valores iniciales: azúcar 5 y 10 g según tu indicación; cafeína 200 mg, la dosis única que la EFSA (2015) considera sin riesgo en adultos sanos; grasa 10 g es un valor inicial ajustable.</p><button class="btn big" type="submit">Guardar umbrales</button></form></details></div>' : '') +
       (isBari() ? '<div class="card"><details class="set-d"><summary><h3>Mi scoop de proteína</h3></summary><form id="scoopf" style="margin-top:8px"><label class="f" for="s-name">Nombre</label><input type="text" id="s-name" value="' + esc(sc.name) + '"><div class="grid3" style="margin-top:8px">' + fld('s-prot', 'Proteína g', sc.prot) + fld('s-kcal', 'Calorías', sc.kcal) + fld('s-carb', 'Carbs g', sc.carb) + fld('s-sugar', 'Azúcar añ. g', sc.sugar) + fld('s-fat', 'Grasa g', sc.fat) + '</div><p class="small mute">Los valores de fábrica son de ejemplo: cámbialos por los de tu etiqueta o usa el escáner.</p><button class="btn big" type="submit">Guardar scoop</button></form></details></div>' : '') +
       '<div class="card"><h2>Datos</h2><p class="small mute" style="margin-top:0">' + Object.keys(S.days).length + ' días con registros, ' + S.workouts.length + ' sesiones, ' + S.products.length + ' productos guardados.</p>' +
-        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 25</div></div>' +
+        '<div class="grid2"><button class="btn pri" data-act="export">Exportar respaldo JSON</button><button class="btn" data-act="import">Importar JSON</button></div><button class="btn ghost full" style="margin-top:8px" data-act="copyjson">Copiar respaldo al portapapeles</button><button class="btn danger full" style="margin-top:8px" data-act="wipe">Borrar todos los datos</button><div class="small mute" style="margin-top:10px">Versión 26</div></div>' +
       '<p class="small mute" style="margin:0 16px 12px">Nutrientes de alimentos: USDA National Nutrient Database for Standard Reference, Legacy (SR28), valores por 100 g. Lo marcado como "Estimado por Claude" no viene de esa base.</p>';
   }
   $('#v-coach').innerHTML = h;
